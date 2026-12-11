@@ -445,3 +445,46 @@ BC EXIT 124
 
 - `next-steps/deepseek-opencode/logs/q11basefac_2025.log`
 - `next-steps/deepseek-opencode/logs/bridge_timeout_2025.log`
+
+---
+
+# 20:45 更新：SharedPins 拆分后，`BridgeAndCheck` 的真正瓶颈是 `endpoints`
+
+## 新补丁已应用
+- `323b277`：`listFin` 替换 `packFin`（Q11BaseFac 24 个 box 改为 `List ℕ`）
+- `13e40b1`：SharedPins 拆成 `SharedPins19A/19B/18/17` + 30 行 `SharedPins.lean`
+- Task0ad 的 `pinCertificate` 确认是 **private**，无法直接复用（`grep ": Pins "` 只看到 private 声明）。
+
+## 实测：`BridgeAndCheck` 仍不是 10 s
+
+单独跑 `lake build ...BridgeAndCheck`：**29.9 GB RSS / 352 s+ 未结束**（无报错）。
+用 Roadmap 的 head-45 快验，把瓶颈定位到**前 45 行**：
+
+```lean
+theorem endpoints {q : ℕ} (hm : Good q) :
+    node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧
+    (node q (cellCount q)) ^ 2 ≤ 1000000000 ^ 3 ∧ node q (cellCount q) < 43 ^ 8 := by
+  simp only [node_eq_ref hm, PrimePowerAP.Mesh.node, ← PrimePowerAP.TileEdges.quick_eq]
+  rcases hm with rfl | ... | rfl <;> decide +kernel
+```
+
+head-45 的 `lake env lean --stdin` 在 **341 s 时已到 11.7 GB RSS**，仍在 100% CPU；
+说明 `rcases hm ... <;> decide +kernel` 的 9 路 `node q (cellCount q)` 内核计算
+才是 30 GB / 2400 s 的主因，**不是** SharedPins（pins 拆分本身方向正确）。
+
+**结构性修法建议（不动 maxRecDepth）**：
+1. 把 `endpoints` 拆成 9 条顶层字面量引理：
+   ```lean
+   private theorem endpoints11 : node 11 0 ≤ ... ∧ ... := by decide +kernel
+   ...
+   theorem endpoints {q} (hm : Good q) := by rcases hm ... <;> exact endpoints11
+   ```
+   每条只让 kernel 算一个 q；若单条仍 >16 GB，再拆到独立文件。
+2. 或用 `data/params_a905_raw.json` 里的 `topNode`/`threshold` 预计算值写成字面量，
+   用 `norm_num`/`rfl` 证明，而不是在 kernel 里重算 `node q (cellCount q)`。
+3. `Simp only [node_eq_ref]` 可保留，但 `decide +kernel` 的 9 路合并必须拆开。
+
+## `Q11BaseFac`：listFin 后仍需单独测
+
+之前与 `ps.sh` 的 BC 并发时看到 **63 GB RSS / 88 s**；由于并发干扰，需要等 BC 修好后
+单独重跑一次。若仍 >16 GB，按 patch 建议拆 `Q11Base` / `Q11Fac` 两文件。
