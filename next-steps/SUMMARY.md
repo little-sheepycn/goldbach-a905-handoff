@@ -127,3 +127,11 @@
    - 将 84 批 tile 迁出至独立文件 `SharedPins.lean`（同步更新 `Checks19.lean` import），使 `BridgeAndCheck.lean` 立即恢复 ~10 s / < 2 GB 编译；并在 `BridgeAndCheck.lean` 新增 `pins_extend` 引理 + 公开 `pins_mono`。
    - **云端 1 秒加速检查**：若 `grep -rn ": Pins " Conjectures/Cuts/Task0ad539d62a93ecfbfe274a9d/` 找到 `Task0ad539d` 公开导出的 `Pins 9/25/49`，即可将 `SharedPins.lean` 从 8,009 个 tile 缩减为 **51 个尾部 tile**（`r=9`: 0 个，`r=25`: 31 个，`r=49`: 20 个，~15 s / < 2 GB）。
 3. **沉淀避坑清单（坑 7–9）**：已同步写入 `next-steps/Gemini task/ROADMAP_TO_SUBMIT.md`。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`a8f792a`）
+
+- 结合 `head -n 45` 快验定位：`BridgeAndCheck.lean` 的 352 s+ / 29.9 GB 卡死根因在 `endpoints` 第 39 行——`simp only [node_eq_ref hm, PrimePowerAP.Mesh.node, ← PrimePowerAP.TileEdges.quick_eq]` 中 `← quick_eq` 静默未命中，导致 `decide +kernel` 退化为线性求值 `atIndex`（1,565 万步）。
+- **修复 `BridgeAndCheck.lean`**：新增 `node_eq_fast`（用严格 `rw [h, ← posNode_eq, ← FastEnd.value_eq]` 强制切到 O(1) 查表的 `FastEnd.value`），并将 `endpoints` 拆成 9 条独立顶层引理 `endpoints11..41` 再由 `rcases hm` 分发（零 `maxRecDepth`）。
+- **同步避坑清单**：在 `ROADMAP_TO_SUBMIT.md` 补充坑 10（加速重写一律用 `rw` 而非静默 `simp only`）。

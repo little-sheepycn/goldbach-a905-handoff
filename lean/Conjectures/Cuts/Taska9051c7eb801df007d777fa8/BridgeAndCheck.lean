@@ -33,11 +33,78 @@ theorem node_eq_ref {q i : ℕ} (hm : Good q) :
   · rw [show refMod 37 = 49 by decide]; exact node_eq_ref37 i
   · rw [show refMod 41 = 49 by decide]; exact node_eq_ref41 i
 
+open PrimePowerAP.KnotGrid PrimePowerAP.GridTree PrimePowerAP.RangeEnvelope PrimePowerAP.FastEnd in
+private theorem node_eq_fast {q r i : ℕ} (h : node q i = PrimePowerAP.Mesh.node r i) :
+    node q i = PrimePowerAP.FastEnd.value r (PrimePowerAP.Mesh.nodeBin r i) := by
+  rw [h, ← posNode_eq, ← PrimePowerAP.FastEnd.value_eq]
+
+private theorem endpoints11 :
+    node 11 0 ≤ 1000000000000 ∧ threshold 11 ≤ node 11 (cellCount 11) ∧
+    (node 11 (cellCount 11)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 11 (cellCount 11) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref11 0), node_eq_fast (node_eq_ref11 (cellCount 11))]
+  decide +kernel
+
+private theorem endpoints13 :
+    node 13 0 ≤ 1000000000000 ∧ threshold 13 ≤ node 13 (cellCount 13) ∧
+    (node 13 (cellCount 13)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 13 (cellCount 13) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref13 0), node_eq_fast (node_eq_ref13 (cellCount 13))]
+  decide +kernel
+
+private theorem endpoints17 :
+    node 17 0 ≤ 1000000000000 ∧ threshold 17 ≤ node 17 (cellCount 17) ∧
+    (node 17 (cellCount 17)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 17 (cellCount 17) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref17 0), node_eq_fast (node_eq_ref17 (cellCount 17))]
+  decide +kernel
+
+private theorem endpoints19 :
+    node 19 0 ≤ 1000000000000 ∧ threshold 19 ≤ node 19 (cellCount 19) ∧
+    (node 19 (cellCount 19)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 19 (cellCount 19) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref19 0), node_eq_fast (node_eq_ref19 (cellCount 19))]
+  decide +kernel
+
+private theorem endpoints23 :
+    node 23 0 ≤ 1000000000000 ∧ threshold 23 ≤ node 23 (cellCount 23) ∧
+    (node 23 (cellCount 23)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 23 (cellCount 23) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref23 0), node_eq_fast (node_eq_ref23 (cellCount 23))]
+  decide +kernel
+
+private theorem endpoints29 :
+    node 29 0 ≤ 1000000000000 ∧ threshold 29 ≤ node 29 (cellCount 29) ∧
+    (node 29 (cellCount 29)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 29 (cellCount 29) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref29 0), node_eq_fast (node_eq_ref29 (cellCount 29))]
+  decide +kernel
+
+private theorem endpoints31 :
+    node 31 0 ≤ 1000000000000 ∧ threshold 31 ≤ node 31 (cellCount 31) ∧
+    (node 31 (cellCount 31)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 31 (cellCount 31) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref31 0), node_eq_fast (node_eq_ref31 (cellCount 31))]
+  decide +kernel
+
+private theorem endpoints37 :
+    node 37 0 ≤ 1000000000000 ∧ threshold 37 ≤ node 37 (cellCount 37) ∧
+    (node 37 (cellCount 37)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 37 (cellCount 37) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref37 0), node_eq_fast (node_eq_ref37 (cellCount 37))]
+  decide +kernel
+
+private theorem endpoints41 :
+    node 41 0 ≤ 1000000000000 ∧ threshold 41 ≤ node 41 (cellCount 41) ∧
+    (node 41 (cellCount 41)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 41 (cellCount 41) < 43 ^ 8 := by
+  rw [node_eq_fast (node_eq_ref41 0), node_eq_fast (node_eq_ref41 (cellCount 41))]
+  decide +kernel
+
 theorem endpoints {q : ℕ} (hm : Good q) :
     node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧
     (node q (cellCount q)) ^ 2 ≤ 1000000000 ^ 3 ∧ node q (cellCount q) < 43 ^ 8 := by
-  simp only [node_eq_ref hm, PrimePowerAP.Mesh.node, ← PrimePowerAP.TileEdges.quick_eq]
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact endpoints11
+  · exact endpoints13
+  · exact endpoints17
+  · exact endpoints19
+  · exact endpoints23
+  · exact endpoints29
+  · exact endpoints31
+  · exact endpoints37
+  · exact endpoints41
 
 theorem good_mem_slabs {q : ℕ} (hm : Good q) : q ∈ SmallModAP.Slabs.Mods := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
