@@ -352,11 +352,12 @@ def compute_knots_for_q(q, rm, cc, phi, den_mod, allowance, s2, s3, g2, g3, max_
             assert int(tmp.max()) == 0, "counts too large for 80-bit split"
             prefc = _exact_prefix_factory(pieces, None)
             prefm = _exact_prefix_factory(pieces, t_arr)
-            c_lo = _combine_pieces(prefc(idx_lo))
-            m_lo = _combine_pieces(prefm(idx_lo))
+            assert int(idx_lo.min()) >= 1 and int(idx_hi.max()) <= span_k
+            c_lo = _combine_pieces(prefc(idx_lo - 1))
+            m_lo = _combine_pieces(prefm(idx_lo - 1))
             row_lo = off_lo * c_lo + m_lo
-            c_hi = _combine_pieces(prefc(idx_hi))
-            m_hi = _combine_pieces(prefm(idx_hi))
+            c_hi = _combine_pieces(prefc(idx_hi - 1))
+            m_hi = _combine_pieces(prefm(idx_hi - 1))
             row_hi = off_hi * c_hi + m_hi
 
             w = COEFFS[k]

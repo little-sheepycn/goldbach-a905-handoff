@@ -296,6 +296,190 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
         exact red_valid30 hq hd v (by omega) j hj
       exact IntegerMixer.coordinate_congr _ _ (red_valid30 hq hd u (by omega)) hgv
 
+def polyEvalNat (f : ℕ → ℕ) (t : ℕ) : ℕ → ℕ → ℕ
+  | 0, acc => acc
+  | k + 1, acc => polyEvalNat f t k (acc * t + f k)
+
+private theorem polyEvalNat_eq (f : ℕ → ℕ) (t k acc : ℕ) :
+    polyEvalNat f t k acc = acc * t ^ k + ∑ i ∈ range k, f i * t ^ i := by
+  induction k generalizing acc with
+  | zero => simp [polyEvalNat]
+  | succ k ih =>
+    rw [polyEvalNat, ih, sum_range_succ]
+    ring
+
+private theorem modEq_sum {ι : Type*} {s : Finset ι} {f g : ι → ℤ} {m : ℤ}
+    (h : ∀ i ∈ s, f i ≡ g i [ZMOD m]) :
+    (∑ i ∈ s, f i) ≡ (∑ i ∈ s, g i) [ZMOD m] := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (h a (Finset.mem_insert_self a s)).add (ih (fun i hi => h i (Finset.mem_insert_of_mem hi)))
+
+private theorem modEq_div_of_mul {D P z : ℕ} {C : ℤ} (hD : 0 < D)
+    (hz : (z : ℤ) ≡ (D : ℤ) * C [ZMOD ((D * P : ℕ) : ℤ)]) :
+    ((z / D : ℕ) : ℤ) ≡ C [ZMOD (P : ℤ)] := by
+  rw [Int.modEq_iff_dvd] at hz ⊢
+  obtain ⟨k, hk⟩ := hz
+  rw [Nat.cast_mul] at hk
+  have hdvdZ : (D : ℤ) ∣ (z : ℤ) := ⟨C - (P : ℤ) * k, by linear_combination -hk⟩
+  have hdvd : D ∣ z := Int.ofNat_dvd.mp hdvdZ
+  have hdivZ : ((z / D : ℕ) : ℤ) * (D : ℤ) = (z : ℤ) := by
+    exact_mod_cast Nat.div_mul_cancel hdvd
+  have hDne : (D : ℤ) ≠ 0 := by omega
+  refine ⟨k, mul_left_cancel₀ hDne ?_⟩
+  linear_combination hk - hdivZ
+
+private theorem mixer_eval_eq {h' : ℕ} (M : IntegerMixer.Mixer h') (r : Fin h') (fu fv : ℕ → ℕ) :
+    (∑ t ∈ range M.samples,
+      ((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) *
+        ((∑ i ∈ range h', (fu i : ℤ) * (t : ℤ) ^ i) * (∑ j ∈ range h', (fv j : ℤ) * (t : ℤ) ^ j))) =
+    (M.den : ℤ) * IntegerMixer.coordinate h' M.H r.val (fun i => (fu i : ℤ)) (fun j => (fv j : ℤ)) := by
+  have hprod (t : ℕ) :
+      ((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) *
+        ((∑ i ∈ range h', (fu i : ℤ) * (t : ℤ) ^ i) * (∑ j ∈ range h', (fv j : ℤ) * (t : ℤ) ^ j)) =
+      ∑ i ∈ range h', ∑ j ∈ range h',
+        (fu i : ℤ) * (fv j : ℤ) * (((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (t : ℤ) ^ (i + j)) := by
+    rw [Finset.sum_mul, Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro i _
+    rw [Finset.mul_sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro j _
+    rw [pow_add]; ring
+  calc
+    _ = ∑ t ∈ range M.samples, ∑ i ∈ range h', ∑ j ∈ range h',
+          (fu i : ℤ) * (fv j : ℤ) * (((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (t : ℤ) ^ (i + j)) :=
+        Finset.sum_congr rfl (fun t _ => hprod t)
+    _ = ∑ i ∈ range h', ∑ t ∈ range M.samples, ∑ j ∈ range h',
+          (fu i : ℤ) * (fv j : ℤ) * (((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (t : ℤ) ^ (i + j)) :=
+        Finset.sum_comm
+    _ = ∑ i ∈ range h', ∑ j ∈ range h', ∑ t ∈ range M.samples,
+          (fu i : ℤ) * (fv j : ℤ) * (((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (t : ℤ) ^ (i + j)) :=
+        Finset.sum_congr rfl (fun i _ => Finset.sum_comm)
+    _ = (M.den : ℤ) * IntegerMixer.coordinate h' M.H r.val (fun i => (fu i : ℤ)) (fun j => (fv j : ℤ)) := by
+        unfold IntegerMixer.coordinate
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl; intro i hi
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl; intro j hj
+        rw [← Finset.mul_sum]
+        have hij : i + j < 2 * h' - 1 := by
+          have hi' := Finset.mem_range.mp hi
+          have hj' := Finset.mem_range.mp hj
+          omega
+        have hbas := M.basis r.val r.isLt (i + j) hij
+        have hsub :
+            (∑ t ∈ range M.samples, ((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (t : ℤ) ^ (i + j)) =
+            (ClassProduct.weighted M.samples (M.up r.val) (fun t => t ^ (i + j)) : ℤ) -
+            (ClassProduct.weighted M.samples (M.down r.val) (fun t => t ^ (i + j)) : ℤ) := by
+          simp only [ClassProduct.weighted, Nat.cast_sum, Nat.cast_mul, Nat.cast_pow,
+            ← Finset.sum_sub_distrib, sub_mul]
+        rw [hsub, hbas]
+        ring
+
+noncomputable def sampleProd30 {q d a b : ℕ} {p1 p2 : Bool}
+    {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
+    (hq : SmallModAP.Good q) (hd : d ∣ s3 q)
+    (u : Layer30 (table30 hq p1 p2 hp1 hp2 hd) a)
+    (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b)
+    (sq : Bool) (t : ℕ) : ℕ :=
+  let h := Group30.size q
+  let w := bits30 q (a + b)
+  let M := planOf hq hd
+  let fu := fun i => TraceMachine.difference h w (FactorBasis.extend u.data i) 0
+  IntegerMachine.force (polyEvalNat fu t d.totient 0) fun pu =>
+    let prod := if sq then pu * pu else
+      let fv := fun i => TraceMachine.difference h w (FactorBasis.extend v.data i) 0
+      pu * polyEvalNat fv t d.totient 0
+    TraceMachine.difference (M.den * h) w prod 0
+
+noncomputable def combineSamples30 {q d : ℕ}
+    (hq : SmallModAP.Good q) (hd : d ∣ s3 q) (k : ℕ) (ps : List ℕ) : List ℕ :=
+  let h := Group30.size q
+  let w := bits30 q k
+  let M := planOf hq hd
+  listFin (h := d.totient) fun r =>
+    let pos := IntegerMixer.sumWords (M.up r.val) (IntegerMachine.read ps) M.samples 0
+    let neg := IntegerMixer.sumWords (M.down r.val) (IntegerMachine.read ps) M.samples 0
+    (TraceMachine.difference (M.den * h) w pos neg) / M.den
+
+noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
+    {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
+    (hq : SmallModAP.Good q) (hd : d ∣ s3 q)
+    (u : Layer30 (table30 hq p1 p2 hp1 hp2 hd) a)
+    (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b)
+    (sq : Bool) (hsq : sq = true → FactorBasis.extend u.data = FactorBasis.extend v.data)
+    (ps : List ℕ)
+    (hps : ∀ t, t < (planOf hq hd).samples → IntegerMachine.read ps t = sampleProd30 hq hd u v sq t)
+    (val : List ℕ) (checked : val = combineSamples30 hq hd (a + b) ps) :
+    Layer30 (table30 hq p1 p2 hp1 hp2 hd) (a + b) where
+  data r := IntegerMachine.read val r.val
+  valid r := by
+    let A := table30 hq p1 p2 hp1 hp2 hd
+    let M := planOf hq hd
+    let h := Group30.size q
+    let w := bits30 q (a + b)
+    let P := period30 q (a + b)
+    let fu : ℕ → ℕ := fun i => TraceMachine.difference h w (FactorBasis.extend u.data i) 0
+    let fv : ℕ → ℕ := fun i => TraceMachine.difference h w (FactorBasis.extend v.data i) 0
+    have hDpos : 0 < M.den := M.positive
+    have hDhpos : 0 < M.den * h := Nat.mul_pos hDpos (size_pos hq)
+    have hmod_eq : FactorMixer.modulus (M.den * h) w = M.den * P := Nat.mul_assoc M.den h (2 ^ w)
+    have hDPpos : 0 < M.den * P := Nat.mul_pos hDpos (period30_pos hq (a + b))
+    rw [checked, combineSamples30, read_listFin _ r]
+    dsimp only
+    have hsample (t : ℕ) (ht : t < M.samples) :
+        (IntegerMachine.read ps t : ℤ) ≡
+          (∑ i ∈ range d.totient, (fu i : ℤ) * (t : ℤ) ^ i) *
+          (∑ j ∈ range d.totient, (fv j : ℤ) * (t : ℤ) ^ j) [ZMOD ((M.den * P : ℕ) : ℤ)] := by
+      rw [hps t ht]
+      unfold sampleProd30
+      dsimp only
+      rw [IntegerMachine.force_eq, TraceIdentities.difference_eq hDhpos, hmod_eq]
+      apply (FactorMixer.normalized_congr hDPpos _).trans
+      simp only [Nat.cast_zero, sub_zero]
+      have hprod_eq :
+          (if sq then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
+           else polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0) =
+          polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0 := by
+        cases sq
+        · rfl
+        · have hveq : FactorBasis.extend u.data = FactorBasis.extend v.data := hsq rfl
+          have hfuv : fu = fv := by funext i; dsimp [fu, fv]; rw [hveq]
+          simp [hfuv]
+      rw [hprod_eq, polyEvalNat_eq, polyEvalNat_eq, Nat.zero_mul, Nat.zero_add, Nat.zero_mul, Nat.zero_add]
+      push_cast
+      rfl
+    let pos := IntegerMixer.sumWords (M.up r.val) (IntegerMachine.read ps) M.samples 0
+    let neg := IntegerMixer.sumWords (M.down r.val) (IntegerMachine.read ps) M.samples 0
+    have hdiff :
+        (TraceMachine.difference (M.den * h) w pos neg : ℤ) ≡
+          (M.den : ℤ) * IntegerMixer.coordinate d.totient M.H r.val (fun i => (fu i : ℤ)) (fun j => (fv j : ℤ))
+          [ZMOD ((M.den * P : ℕ) : ℤ)] := by
+      rw [TraceIdentities.difference_eq hDhpos, hmod_eq]
+      apply (FactorMixer.normalized_congr hDPpos _).trans
+      have hpn :
+          ((pos : ℤ) - (neg : ℤ)) =
+            ∑ t ∈ range M.samples, ((M.up r.val t : ℤ) - (M.down r.val t : ℤ)) * (IntegerMachine.read ps t : ℤ) := by
+        dsimp only [pos, neg]
+        rw [IntegerMixer.sumWords_eq, IntegerMixer.sumWords_eq, Nat.add_zero, Nat.add_zero]
+        simp only [ClassProduct.weighted, Nat.cast_sum, Nat.cast_mul, ← Finset.sum_sub_distrib, sub_mul]
+      rw [hpn, ← mixer_eval_eq M r fu fv]
+      exact modEq_sum (fun t ht => (Int.ModEq.refl _).mul (hsample t (Finset.mem_range.mp ht)))
+    have hdiv := modEq_div_of_mul hDpos hdiff
+    apply hdiv.trans
+    rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
+    have hfu : ∀ j, j < d.totient → (fu j : ℤ) ≡ evaluation30 A a j [ZMOD (P : ℤ)] := by
+      intro j hj
+      have h1 := red_valid30 hq hd u (by omega : a ≤ a + b) j hj
+      rwa [if_pos hj] at h1
+    have hfv : ∀ j, j < d.totient → (fv j : ℤ) ≡ evaluation30 A b j [ZMOD (P : ℤ)] := by
+      intro j hj
+      have h1 := red_valid30 hq hd v (by omega : b ≤ a + b) j hj
+      rwa [if_pos hj] at h1
+    exact IntegerMixer.coordinate_congr _ _ hfu hfv
+
 def tagOf (p1 p2 : Bool) (d : ℕ) : ℕ := 4 * d + (if p1 then 2 else 0) + (if p2 then 1 else 0)
 
 instance instDecidableValidParity (s : ℕ) (p : Bool) : Decidable (ValidParity s p) := by

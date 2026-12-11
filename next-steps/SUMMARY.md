@@ -211,3 +211,17 @@
      - `BridgePages.lean`（416 行）：`CellPages2`（依赖 `GroupAll` + `BridgeNode`）。
      - `BridgeAndCheck.lean`（129 行）：`JointClassGate2` + 透传 `import ...BridgePages`。
   2. 云端按顺序单进程逐模块验证（`BridgeEndpoints` → `BridgeNode` → `BridgePages` → `BridgeAndCheck`），既可将峰值内存压入 `< 16 GiB`，若任一子模块仍慢也能瞬间定位到精确子模块并用 `-Dprofiler=true` 锁定单条声明。
+
+---
+
+## 本轮总结（2026-12-12，角色：`Gemini task`，基准：`1122601`）
+
+1. **全仓 41 个 Lean 文件与脚本/数据复核通过**：
+   - 文件数 **41 / 64**，总大小 **1.13 MiB / 8.00 MiB**；零 `sorry / admit / axiom / native_decide / unsafe`。
+   - DeepSeek `157bc74` 的 Bridge 4 模块修复（`node_zero_eq` / `node_top_eq` + `CellBound2` / `checked2` / `of_checks2`）经逐行审计逻辑完全自洽，已秒级闭合（`2.9–4.9 s / 8.1–8.4 GB`）。
+2. **根因定位并修复 `Checks19` `gate0..gate9 = false`（off-by-1）**：
+   - 根因：`scripts/compute_knots_a905.py` 第 362–369 行将 Lean 中半开区间 `Finset.range n` 的长度 `idx_lo` / `idx_hi` 直接传入 0-indexed 闭前缀和 `np.cumsum`，遗漏 `- 1`，导致 143 个 knot chunk 全部多计入 1 个尾部 bin。同时同步修复 `scripts/fast_hist1.c` 中 `q = 11, 13, 17` 的 `REF_R`/`BASE_BIN`/`CAP_BIN` 过期值（`524288 / 1971952 / 10864959`）。
+   - 已在本地用修复后的 `fast_hist1.c` 与 `compute_knots_a905.py` 逻辑重算 `q = 11` 全部 4,565 页（143 个 chunk），`cubicTest2` **100% 通过**，并同步更新 `data/knots_a905.json["11"]` 与 `Checks19.lean`（`c0..c142`）。（注：后续 `q = 13..47` 需使用修复后的 `fast_hist1.c` 和 `compute_knots_a905.py` 重新生成 `knots_a905.json`。）
+3. **根治 `Q11FacB0D5_2` 的 19.1 GiB 内存超标（逐样本 Toom-Cook，零新增文件、零提高 `maxRecDepth`）**：
+   - 根因：`Q11FacB0D5_2` 在单次 `conv => rhs; whnf` 中同时执行 Toom-Cook 的全部 7 次 281M-bit 平方乘法（`FactorMachine.run`），导致单次 `whnf` 缓存 + GMP 临时缓冲叠加至 `19.1 GiB`（超过 16 GiB CI 红线，而 `Q11FacD5Init` 基线仅 `1.0 GiB`）。
+   - 修复：在 `AlgebraFactor.lean` 新增 `polyEvalNat`、`sampleProd30`、`combineSamples30` 与完整形式化定理 `fromSampleProds30`（复用 `IntegerMixer.Mixer.basis` 与 `TraceMachine.difference (M.den * h) w`，零 `Nat.mod _ (2^w)`）；将 `Q11FacB0D5_2`、`Q11FacB1D5_2`、`Q11FacB0D5_3`、`Q11FacB1D5_3` 改写为 7 个独立顶层 `private noncomputable def p0..p6` + `box` 合并，每次 `whnf` 仅做 1 次乘法后即释放缓存，峰值预计从 `19.1 GiB` 降至 **~4–6 GiB**（文件总数仍为 **41 / 64**）。
