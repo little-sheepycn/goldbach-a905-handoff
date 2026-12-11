@@ -1,0 +1,30 @@
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [19950/19959] Replayed Conjectures.Cuts.Task1e6f865cb896baafce502f88.BridgeAndCheck
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:81:19: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:81:15: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:81:19: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:140:96: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:141:96: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:140:92: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:140:96: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:141:92: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:141:96: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`

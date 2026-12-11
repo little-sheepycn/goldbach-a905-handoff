@@ -488,3 +488,47 @@ head-45 的 `lake env lean --stdin` 在 **341 s 时已到 11.7 GB RSS**，仍在
 
 之前与 `ps.sh` 的 BC 并发时看到 **63 GB RSS / 88 s**；由于并发干扰，需要等 BC 修好后
 单独重跑一次。若仍 >16 GB，按 patch 建议拆 `Q11Base` / `Q11Fac` 两文件。
+
+---
+
+# 21:00 更新：endpoints 修复与 listFin 在本环境**未达到文档预期**
+
+## 已应用
+- `8673e38`：`endpoints` 改用 `node_eq_fast`（FastEnd.value）+ 9 条顶层引理
+- `323b277`：`AlgebraFactor` 的 `listFin`（21 处）、`Q11BaseFac` 的 box 类型改为 `List ℕ`
+
+## `BridgeAndCheck` 实测：仍 23–30 GB / 212 s+
+
+```
+/usr/bin/time -v lake build ...BridgeAndCheck
+# 86 s: 30.2 GB RSS
+# 212 s: 23.1 GB RSS（仍在跑）
+```
+`node_eq_fast` / `endpoints11..41` 已确认在云端文件中（line 37/41），但峰值没有下降。
+
+**新的定位（重要）**：`BridgeAndCheck.lean` 仍然包含
+`namespace SmallModAP.SharedPins` 的**逻辑部分**（line 946–1046，`separated2` /
+`exact_facts2` / `pins_of_tiles` / `pins_extend` / `pins_mono`），其中
+`separated2` 的
+```lean
+  rcases hm with rfl | rfl | rfl | rfl <;> decide +kernel
+```
+仍是 30 GB 的候选。建议把这段 **SharedPins 逻辑整体移到 `SharedPins.lean`**
+（与 tile 文件一起），`BridgeAndCheck` 只保留桥接逻辑，预计即可回到秒级。
+
+## `Q11BaseFac` 实测：`listFin` 后仍 64.7 GB / 106 s
+
+```
+/usr/bin/time -v lake build ...Q11BaseFac
+# 106 s: 64.7 GB RSS（仍在跑）
+```
+云端确认 `AlgebraFactor.lean` 有 21 处 `listFin`，`Q11BaseFac.lean` 的 box 类型已是
+`List ℕ`；但 24 个 box 在同一文件里仍累积到 64 GB。
+建议按 patch 建议拆成 `Q11Base` + `Q11Fac` 两文件（每文件 12 个 box），
+并单独测量每个 box 的峰值；若单 box 仍 >16 GB，则需要把 `conv whnf` 改成
+按 chunk 分段求值。
+
+## 日志
+
+- `next-steps/deepseek-opencode/logs/q11basefac_listfin_2100.log`
+- `next-steps/deepseek-opencode/logs/bridge_endpoints_fix_2100.log`
