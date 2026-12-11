@@ -23,3 +23,47 @@
 - 总文件数 ≤ 64，总包 ≤ 8 MiB，内存 ≤ 16 GiB，单文件编译 ≤ 30 min。
 - 3/5/7 走独立分块模块，不并入 `SmallModAP.Good`。
 - 严禁 `pkill -9 -x lean`；主仓提交只走 `python3 tools/goldbach.py submit`，严禁 `git push`。
+
+## 4. 2026-12-11 16:40 进度（A 线 Step 1.1）
+
+### 新增并编译通过
+
+| 文件 | 内容 | 结果 |
+|---|---|---|
+| `CycloAlg.lean` | 把 `Task0ad539d/FactorAlgebra` 的 `ComponentCyclo` 代数框架（`Supported/height/coordinateWord/lowerCoeff/recurrence/factorization/remainder/coordinate_mul`）扩展到 `d=36,40`（`height` 放宽到 16），仍用 `decide +kernel` 校验小表 | **5 s / 7 GB 基线**，通过 |
+| `AlgebraCyclo.lean` | `Cyclo30 + Plans30`：`Supported30` 20 个 d、9 个 prime shapes；新增 `plan15/18/20/36/40`（来自 `plans_a905.json`），`plan10` 复用 `IntegerPlans.plan10` | **96 s**，18000+ jobs，通过 |
+| `AlgebraAll.lean` | 现在只是 `import AlgebraCyclo/AlgebraFactor/AlgebraTrace` 的薄壳 | — |
+
+关键点：
+- `baseMult_table` 不再对 `d=36/40` 做 1600×256 项的 `decide`，改用
+  `CycloAlg.coordinate_mul`（`baseCoord = CycloAlg.coord` 由 `baseCoord_eq_coord` 桥接）；
+  这样避开了单条 `decide` 需要 18.6 GB / 60 s 的内核内存墙。
+- `diagonal30` 改为每个 shape `interval_cases c <;> interval_cases b <;> decide +kernel`
+  （小规模有限验证），并加 `set_option maxHeartbeats 0`；不再依赖易错的 `subst`/`nlinarith` 模板。
+- 4-bit 权重槽位：`entry` 绝对值最大为 16（d=40 的 φ=16），在 `positive30/negative30`
+  生成时把 16 拆成 15+1；`j` 对 A 线仍 <16（B 线的 d=23 需要另改 8-bit）。
+
+### 尚未通过：`AlgebraFactor.lean`（`FactorCyclo30`）
+
+`AlgebraFactor` 仍是 4965 时代的旧 `FactorCyclo` 架构，与当前 `Task0ad539d/FactorAlgebra`
+的 API 有 7 类错误：
+
+1. `FactorMixer.difference` → 当前是 `TraceMachine.difference`（已机械替换）；
+2. 本地 `packFin : List ℕ → ℕ` 与当前 `FactorMachine.run` 的
+   `consume : (Fin h → ℕ) → α` 类型不符；
+3. `unpackFin_packFin_list` / `read_reverse_ofFn` 等旧 List 证明被 Mathlib 版本变化打断
+   （`Nat.shiftRight_add`、`List.getElem_reverse` 等 simp 形态改变）。
+
+**建议下一步（按性价比）**：
+- 直接复用当前 `Task1e6f865/AlgebraC2Cm.lean` 的 `CompositeAP.FactorCyclo2.packFin/unpackFin/unpackFin_packFin`
+  （已是 Fin 基、与当前 `FactorMachine.run` 匹配），删除本文件里的旧 `packFin` 基础设施；
+- 或按当前 `Task0ad539d/FactorAlgebra` 的 `PrimePowerAP.FactorCyclo`（`initialWord`/`initialCached`/`fromSamples`）
+  重写 `FactorCyclo30` 的层推进部分；
+- 之后 `AlgebraTrace`（`TraceTables30` + `TraceIdentities30`）才能编译。
+
+### 生成/修复脚本（已随仓库提交）
+
+- `make_gen_a905.py`：从 4965 模板生成 `scripts/gen_algebra_all_a905.py`（Good=9、plans、baseMult、entry 修正）；
+- `make_cycloalg.py`：生成 `CycloAlg.lean`（扩展 Supported/height/lowerCoeff，含 d=36,40）；
+- `scripts/fix_algebra.py`：生成后修正 `diagonal30`、`TraceMachine.difference`、`packFin` 包装；
+- `scripts/split_algebra.py`：把 `AlgebraAll` 拆成 `AlgebraCyclo/AlgebraFactor/AlgebraTrace`。
