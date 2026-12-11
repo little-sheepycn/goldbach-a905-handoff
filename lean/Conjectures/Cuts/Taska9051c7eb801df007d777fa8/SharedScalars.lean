@@ -5,6 +5,7 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.GroupAll
 
 namespace SmallModAP.SharedScalars30
 open Finset Polynomial PrimePowerAP PrimePowerAP.Packing PrimePowerAP.WordOps PrimePowerAP.LaneTools
+set_option maxRecDepth 131072
 open PrimePowerAP.PackedPower PrimePowerAP.ScalarLayers PrimePowerAP.HistTile
 open SmallModAP.PackedPower30 SmallModAP.ScalarLayers30
 
@@ -187,17 +188,17 @@ noncomputable def ref37 : (m : Fin 7) → Scalar30 37 (m.val + 1)
 
 noncomputable def scalarOf {q : ℕ} (hm : SmallModAP.Good q) (m : Fin 7) : Scalar30 q (m.val + 1) :=
   if h9 : SmallModAP.refMod q = 9 then
-    trimScalar30 hm (by decide) h9
+    trimScalar30 (q0 := 17) hm (by decide) (by simpa using h9)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h9 <;> decide)
       (ref17 m)
   else if h25 : SmallModAP.refMod q = 25 then
-    trimScalar30 hm (by decide) h25
+    trimScalar30 (q0 := 29) hm (by decide) (by simpa using h25)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h25 <;> decide)
       (ref29 m)
   else
     have h49 : SmallModAP.refMod q = 49 := by
       rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h9 h25 ⊢
-    trimScalar30 hm (by decide) h49
+    trimScalar30 (q0 := 37) hm (by decide) (by simpa using h49)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h49 <;> decide)
       (ref37 m)
 

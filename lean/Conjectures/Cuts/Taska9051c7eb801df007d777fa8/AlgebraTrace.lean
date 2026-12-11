@@ -598,32 +598,22 @@ theorem asValid30 {q k : ℕ} (hq : SmallModAP.Good q)
   intro p1 p2 hp1 hp2 d hd j hj
   have hd_eq : tagOf p1 p2 d / 4 = d := by
     unfold tagOf; cases p1 <;> cases p2 <;> simp <;> omega
-  have hmod (k : ℕ) (hk : k < 2) : Nat.mod (k + 2 * (2 * d)) 2 = k := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hk]
   have hp1_eq : decide (Nat.mod (tagOf p1 p2 d / 2) 2 = 1) = p1 := by
     unfold tagOf
     cases p1 <;> cases p2 <;>
-      simp only [Bool.false_eq_true, ite_false, ite_true] <;>
-      first
-      | rw [show (4 * d + 0 + 0) / 2 = 0 + 2 * (2 * d) by omega, hmod 0 (by decide)]
-      | rw [show (4 * d + 0 + 1) / 2 = 0 + 2 * (2 * d) by omega, hmod 0 (by decide)]
-      | rw [show (4 * d + 2 + 0) / 2 = 1 + 2 * (2 * d) by omega, hmod 1 (by decide)]
-      | rw [show (4 * d + 2 + 1) / 2 = 1 + 2 * (2 * d) by omega, hmod 1 (by decide)] <;> rfl
+      simp only [Bool.false_eq_true, ite_false, ite_true, Nat.add_zero, decide_eq_true_eq, decide_eq_false_iff_not] <;>
+      omega
   have hp2_eq : decide (Nat.mod (tagOf p1 p2 d) 2 = 1) = p2 := by
     unfold tagOf
     cases p1 <;> cases p2 <;>
-      simp only [Bool.false_eq_true, ite_false, ite_true] <;>
-      first
-      | rw [show 4 * d + 0 + 0 = 0 + 2 * (2 * d) by ring, hmod 0 (by decide)]
-      | rw [show 4 * d + 0 + 1 = 1 + 2 * (2 * d) by ring, hmod 1 (by decide)]
-      | rw [show 4 * d + 2 + 0 = 0 + 2 * (2 * d + 1) by ring, hmod 0 (by decide)]
-      | rw [show 4 * d + 2 + 1 = 1 + 2 * (2 * d + 1) by ring, hmod 1 (by decide)] <;> rfl
+      simp only [Bool.false_eq_true, ite_false, ite_true, Nat.add_zero, decide_eq_true_eq, decide_eq_false_iff_not] <;>
+      omega
   have hval : combinedData30 hq layers (tagOf p1 p2 d) j = (layers p1 p2 hp1 hp2 d hd).data ⟨j, hj⟩ := by
     unfold combinedData30
+    dsimp only
     simp only [hd_eq, hp1_eq, hp2_eq]
-    split_ifs with h
-    · simp only [FactorBasis.extend, dif_pos hj]
-    · exact absurd ⟨hp1, hp2, hd⟩ h
+    rw [dif_pos ⟨hp1, hp2, hd⟩]
+    simp only [FactorBasis.extend, dif_pos hj]
   rw [hval]
   exact (layers p1 p2 hp1 hp2 d hd).valid ⟨j, hj⟩
 
