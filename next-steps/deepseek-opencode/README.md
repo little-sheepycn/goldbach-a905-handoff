@@ -89,3 +89,17 @@
 
 > 当前 `AlgebraFactor.lean` / `AlgebraTrace.lean` 已同步到仓库供参考；它们**未编译通过**，
 > 不影响已通过的 `CycloAlg` 与 `AlgebraCyclo`。
+
+## 6. 2026-12-11 17:10：应用 `algebra-fix` 补丁后的两处适配
+
+`Gemini task` 的 `goldbach-a905-handoff-algebra-fix.patch` 已用 `git am` 应用（提交 `db35cf5`）。
+在本机工具链上另需两处小适配（已直接改在 `AlgebraFactor.lean`）：
+
+1. `packed` 实际在 `PrimePowerAP.WordOps`（不是 `Packing`），文件头补
+   `open PrimePowerAP.WordOps`，否则 `packFinAux_eq` 报 `Function expected at packed`；
+2. 补丁里的 `dsimp only at hcoll` 在本文件的上下文已无 beta-redex，
+   `dsimp` 会报 "made no progress"，改为 `try dsimp only at hcoll`。
+
+> 注意：`AlgebraFactor.lean` / `AlgebraTrace.lean` 现在以补丁后的版本为准；
+> **不要**再运行 `scripts/gen_algebra_all_a905.py` + `scripts/split_algebra.py` 覆盖它们
+> （除非把补丁内容回写进生成器）。

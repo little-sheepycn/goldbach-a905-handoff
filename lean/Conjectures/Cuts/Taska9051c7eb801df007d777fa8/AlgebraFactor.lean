@@ -1,7 +1,7 @@
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraCyclo
 
 namespace SmallModAP.FactorCyclo30
-open Finset Polynomial PrimePowerAP PrimePowerAP.Packing PrimePowerAP.ClassProduct PrimePowerAP.ComponentCyclo
+open Finset Polynomial PrimePowerAP PrimePowerAP.Packing PrimePowerAP.WordOps PrimePowerAP.ClassProduct PrimePowerAP.ComponentCyclo
 open PrimePowerAP.FactorMixer PrimePowerAP.FactorBasis PrimePowerAP.IntegerMixer
 open PrimePowerAP.FactorMachine PrimePowerAP.FactorCyclo
 open SmallModAP.Group30 SmallModAP.PackedPower30 SmallModAP.ScalarLayers30 SmallModAP.ClassProduct30
@@ -154,7 +154,7 @@ noncomputable def fromPackedFrom1 {q d : ℕ} (hq : SmallModAP.Good q) (p1 p2 : 
     have hcoll := collect_read (f := initialWord30 hq p1 p2 hp1 hp2 hd first) (h := d.totient)
       (next := fun f => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q 2) true f f
         (packFin (bits30 q 2 + 6)))
-    dsimp only at hcoll
+    try dsimp only at hcoll
     have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q 2) g g (sq := true)
       (fun _ => rfl) (packFin (bits30 q 2 + 6))
     have hfit (j : Fin d.totient) :
@@ -195,7 +195,7 @@ noncomputable def fromPacked1With {q d b : ℕ} {p1 p2 : Bool}
     have hcoll := collect_read (f := initialWord30 hq p1 p2 hp1 hp2 hd first) (h := d.totient)
       (next := fun f => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (1 + b)) false f
         (FactorBasis.extend v.data) (packFin (bits30 q (1 + b) + 6)))
-    dsimp only at hcoll
+    try dsimp only at hcoll
     have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (1 + b)) g (FactorBasis.extend v.data) (sq := false)
       (fun h => Bool.noConfusion h) (packFin (bits30 q (1 + b) + 6))
     have hfit (j : Fin d.totient) :
