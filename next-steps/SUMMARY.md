@@ -200,3 +200,14 @@
 2. **根治 `BridgeAndCheck` 的 300 s `norm_num` 超时**：
    - 根因：`ideal_ge_11..37` 对 6 位有理数做 `^ 64` 的 `norm_num`（340 位分子/分母）及 8 项 `Finset.sum_range_succ` 分数展开，7 条引理合计超 300 s。
    - 修复：改为 `exp_taylor4`（4 次 Taylor）+ `exp_lb_chain`（8 步整数截断平方链，每步缩放 `10^7`），全部 7 条引理仅用毫秒级 `ℕ` 不等式 `by decide`（≤ 35 位整数），彻底零大幂 `norm_num`。
+
+## 5. 2026-12-11 23:25 增量更新（`BridgeAndCheck` 4 模块解耦拆分 + `allowance_ok` 精简）
+
+- **问题现象**：`b504db3`（`7700b7a`）已清零 `BridgeAndCheck` 内所有 `decide +kernel`、`SharedPins`、`atIndex`/`quick` 及大幂 `norm_num`，但单进程编译 1132 行全量文件仍达 `577 s / 20.7 GB RSS` 超时。
+- **本轮改动**：
+  1. 将 `BridgeAndCheck.lean` 按原有 4 段边界无损拆分为 4 个独立模块（零 `private` 跨模块泄漏，下游 `import ...BridgeAndCheck` 零改动）：
+     - `BridgeEndpoints.lean`（224 行）：`node_eq_ref`（`11..29` 改 `simp only [node]`）、`node_zero_le`、`exp_lb_chain`、`threshold_le_node_top`、`good_mem_slabs`、`thr_eq_threshold`（仅依赖 `Task0ad.{CellCheck,HistogramTools,FiniteBridge}` + `Parameters` + `Slabs`）。
+     - `BridgeNode.lean`（379 行）：`SharpPow4`、`NodeCert2`（将 9 路 `hD` 抽为 `allowance_ok`，每分支仅传入该模数的单条 `Nat.totient` 引理，9×9=81 处 `decide` 缩至 9 处）、`CellCheck2`（零 `GroupAll` 依赖）。
+     - `BridgePages.lean`（416 行）：`CellPages2`（依赖 `GroupAll` + `BridgeNode`）。
+     - `BridgeAndCheck.lean`（129 行）：`JointClassGate2` + 透传 `import ...BridgePages`。
+  2. 云端按顺序单进程逐模块验证（`BridgeEndpoints` → `BridgeNode` → `BridgePages` → `BridgeAndCheck`），既可将峰值内存压入 `< 16 GiB`，若任一子模块仍慢也能瞬间定位到精确子模块并用 `-Dprofiler=true` 锁定单条声明。
