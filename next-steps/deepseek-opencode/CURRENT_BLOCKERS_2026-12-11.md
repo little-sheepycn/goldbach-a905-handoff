@@ -123,3 +123,76 @@ cd /data/goldbach-work/lean
 lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraTrace
 lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
 ```
+
+---
+
+# 19:10 更新（`fix-at-bc.patch` 应用后）
+
+> 提交：`e33e82a`，云端重编 `AlgebraTrace` / `BridgeAndCheck`
+
+## 已解决
+
+- `SharedScalars`：✅ `Built ... (44s)`
+- `AnalyticWheel`：✅ `Built ... (32s)`
+- `BridgeAndCheck` 的 `GRHHyp` 命名空间与 `pinsOf` 递归：✅ 已消失
+
+## 仍然失败
+
+### A. `AlgebraTrace.lean`：2 处
+
+1. **`line 490`：`Unknown identifier h2`**
+```lean
+  unfold tagOf
+  split_ifs with h1 h2 <;> simp only [decide_eq_true_eq] at h1 h2 <;> omega
+```
+日志：
+```
+error: AlgebraTrace.lean:490:63: Unknown identifier `h2`
+```
+（`split_ifs` 某些分支只引入 `h1`，没有 `h2`；建议去掉命名，
+用 `split_ifs <;> simp only [decide_eq_true_eq] at * <;> omega`。）
+
+2. **`line 520`：`simp made no progress`**
+```lean
+      simp_rw [hterm]
+```
+日志：
+```
+error: AlgebraTrace.lean:520:15: `simp` made no progress
+```
+（`hterm` 是 `∀ p1 p2 : Bool, ...`；当前目标里该模式已经（部分）被简化，
+建议改成 `rw [Finset.sum_congr rfl (fun p1 _ => Finset.sum_congr rfl (fun p2 _ => hterm p1 p2))]`，
+或先 `unfold paritySum` 再 `simp only [hterm]`。）
+
+### B. `BridgeAndCheck.lean`：1 处（kernel 递归）
+
+`line 13:8` 的 `node_eq_ref`：
+```lean
+theorem node_eq_ref {q i : ℕ} (hm : Good q) :
+    node q i = PrimePowerAP.Mesh.node (refMod q) i := by
+  rcases hm with rfl | ... | rfl <;> rfl
+```
+日志：
+```
+error: BridgeAndCheck.lean:13:8: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+```
+**修法**：在 `BridgeAndCheck.lean` 顶部（`namespace SmallModAP` 之前）加
+```lean
+set_option maxRecDepth 131072
+```
+（这是 kernel 检查，`maxHeartbeats` 不够；`maxRecDepth` 同时影响 elaborator 与 kernel。）
+
+## 当前被阻塞
+
+- `AlgebraAll` ← `AlgebraTrace`
+- `Q11BaseFac` ← `AlgebraAll`
+- `Checks19` ← `Q11BaseFac` + `BridgeAndCheck`
+
+## 复现
+
+```bash
+export PATH=/data/elan/toolchains/leanprover--lean4---v4.36.0/bin:$PATH
+cd /data/goldbach-work/lean
+lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraTrace
+lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
+```
