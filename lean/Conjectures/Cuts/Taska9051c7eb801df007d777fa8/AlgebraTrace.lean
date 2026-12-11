@@ -573,15 +573,15 @@ theorem combined30_eq {s1 s2 s3 c : ℕ} (hs : ShapeAllowed s1 s2 s3) (hc : c < 
   unfold paritySum
   split_ifs with h1 h2
   · have h00 := h false false (Or.inl rfl) (Or.inl rfl)
-    have h01 := h false true (Or.inl rfl) (Or.inr h2)
-    have h10 := h true false (Or.inr h1) (Or.inl rfl)
-    have h11 := h true true (Or.inr h1) (Or.inr h2)
+    have h01 := h false true (Or.inl rfl) (by simp [ValidParity]; omega)
+    have h10 := h true false (by simp [ValidParity]; omega) (Or.inl rfl)
+    have h11 := h true true (by simp [ValidParity]; omega) (by simp [ValidParity]; omega)
     simp only [Nat.cast_mul]; rw [← h00, ← h01, ← h10, ← h11]; ring
   · have h00 := h false false (Or.inl rfl) (Or.inl rfl)
-    have h10 := h true false (Or.inr h1) (Or.inl rfl)
+    have h10 := h true false (by simp [ValidParity]; omega) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00, ← h10]; ring
   · have h00 := h false false (Or.inl rfl) (Or.inl rfl)
-    have h01 := h false true (Or.inl rfl) (Or.inr h2)
+    have h01 := h false true (Or.inl rfl) (by simp [ValidParity]; omega)
     simp only [Nat.cast_mul]; rw [← h00, ← h01]; ring
   · have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00]; ring
@@ -599,19 +599,15 @@ theorem asValid30 {q k : ℕ} (hq : SmallModAP.Good q)
   have hd_eq : tagOf p1 p2 d / 4 = d := by
     unfold tagOf; cases p1 <;> cases p2 <;> simp <;> omega
   have hp1_eq : decide (Nat.mod (tagOf p1 p2 d / 2) 2 = 1) = p1 := by
-    unfold tagOf; cases p1 <;> cases p2 <;> simp <;> omega
+    unfold tagOf; cases p1 <;> cases p2 <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.mod_def] <;> omega
   have hp2_eq : decide (Nat.mod (tagOf p1 p2 d) 2 = 1) = p2 := by
-    unfold tagOf; cases p1 <;> cases p2 <;> simp <;> omega
+    unfold tagOf; cases p1 <;> cases p2 <;>
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.mod_def] <;> omega
   have hval : combinedData30 hq layers (tagOf p1 p2 d) j = (layers p1 p2 hp1 hp2 d hd).data ⟨j, hj⟩ := by
-    unfold combinedData30; dsimp only
-    generalize h1 : tagOf p1 p2 d / 4 = d'
-    generalize h2 : decide (Nat.mod (tagOf p1 p2 d / 2) 2 = 1) = p1'
-    generalize h3 : decide (Nat.mod (tagOf p1 p2 d) 2 = 1) = p2'
-    have ed : d' = d := h1.symm.trans hd_eq
-    have ep1 : p1' = p1 := h2.symm.trans hp1_eq
-    have ep2 : p2' = p2 := h3.symm.trans hp2_eq
-    subst ed; subst ep1; subst ep2
-    simp only [dite_eq_left ⟨hp1, hp2, hd⟩, FactorBasis.extend, dite_eq_left hj]
+    simp only [combinedData30, hd_eq, hp1_eq, hp2_eq]
+    rw [dif_pos ⟨hp1, hp2, hd⟩]
+    simp only [FactorBasis.extend, dif_pos hj]
   rw [hval]
   exact (layers p1 p2 hp1 hp2 d hd).valid ⟨j, hj⟩
 
@@ -652,14 +648,14 @@ theorem output30_eq {q k c : ℕ} (hq : SmallModAP.Good q) (hc : c < Group30.siz
       simp only [eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C] at hf
       exact hf ▸ h1
     unfold paritySum
-    split_ifs with h1 h2
+    split_ifs
     · simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
-      exact ((htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))).add
-        ((htr true false (Or.inr h1) (Or.inl rfl)).add (htr true true (Or.inr h1) (Or.inr h2)))
+      exact ((htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (by simp [ValidParity]; omega))).add
+        ((htr true false (by simp [ValidParity]; omega) (Or.inl rfl)).add (htr true true (by simp [ValidParity]; omega) (by simp [ValidParity]; omega)))
     · simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
-      exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr true false (Or.inr h1) (Or.inl rfl))
+      exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr true false (by simp [ValidParity]; omega) (Or.inl rfl))
     · simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
-      exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))
+      exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (by simp [ValidParity]; omega))
     · exact htr false false (Or.inl rfl) (Or.inl rfl)
   have hdiag : (∑ d ∈ (s3 q).divisors, ∑ b' ∈ range (Group30.size q),
       paritySum (s1 q) (fun p1 => paritySum (s2 q) (fun p2 => entry30 (s2 q) (s3 q) p1 p2 d c b')) *
