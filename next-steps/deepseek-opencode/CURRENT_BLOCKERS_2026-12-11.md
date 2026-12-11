@@ -743,3 +743,36 @@ BC_DONE_0
 ## 尚未测
 `Q11FacD5Init` / `Q11FacB0D5_2` 因为 BC 占用串行时间，还没开始；
 下一轮先单测这两个（它们不依赖 BC）。
+
+---
+
+# 22:50 更新：`Q11FacD5Init` 通过，`Q11FacB0D5_2` 仍 max recursion
+
+## ✅ `Q11FacD5Init`
+```
+Elapsed: 4.05 s
+Maximum resident: 1,012,992 KB ≈ 1.0 GiB
+```
+layer1 缓存方案有效。
+
+## ❌ `Q11FacB0D5_2`（单 box）仍失败
+
+```lean
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 0 in
+private noncomputable def box2 : {v : List ℕ // v = packedOutputs2 hq hd layer1 layer1 true} := by
+  refine ⟨?v, ?c⟩; case c => conv => rhs; whnf
+```
+日志：
+```
+warning: Q11FacB0D5_2.lean:9:42: exponent 281072376 exceeds the threshold 256, exponentiation operation was not evaluated
+error: Q11FacB0D5_2.lean:9:42: maximum recursion depth has been reached
+error: Q11FacB0D5_2.lean:8:96: unsolved goals
+```
+- `box2` 的 `conv => rhs; whnf` 仍然抛 **max recursion**（文件已有 65536，且我们不能加 maxRecDepth）；
+- 还出现 `exponent 281072376` 的告警，说明 `listFin` 之后仍有一个巨大的幂/打包运算在 kernel 里展开；
+- 结论：单 box 拆分 + 预截断 **尚未解决** box2 的 kernel 递归；需要把 `packedOutputs2` 的求值改成
+  **按 chunk 分段**（或改 `listFin` 的内部实现，避免一次性构造 281M 位的中间项）。
+
+## `BridgeAndCheck`
+仍是 **300 s 超时（exit 124）**，详见上一条；需要 profiler 定位其解析证明中的慢声明。
