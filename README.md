@@ -1,7 +1,9 @@
 # Goldbach 任务 `L-goldbach-cut-a9051c7eb801df007d777fa8` 阶段成果备份
 
-> 快照时间：2026-12-11 14:20（北京时间）
+> 快照时间：2026-12-11 14:20（北京时间）；核验修正：2026-12-11 14:35
 > 状态：**进行中**，入口文件仍是 `sorry` 桩；本仓库是开发备份，不是已验收证明。
+>
+> **下一步执行指令与核验修正**：请先阅读 [`AGENTS.md`](AGENTS.md)、[`next-steps/SUMMARY.md`](next-steps/SUMMARY.md)、[`next-steps/Gemini task/PLAN.md`](next-steps/Gemini%20task/PLAN.md) 与 [`next-steps/Gemini task/AUDIT_AND_FIXES.md`](next-steps/Gemini%20task/AUDIT_AND_FIXES.md)。
 
 ## 1. 任务目标
 
@@ -30,6 +32,9 @@
 
 ```
 README.md                       本文件
+AGENTS.md                       Agent 接手必读入口（指向 next-steps/ 与核心红线）
+next-steps/SUMMARY.md           本轮核验与修改总结
+next-steps/Gemini task/         Gemini task 角色专属下一步指令（PLAN.md / AUDIT_AND_FIXES.md）
 docs/HANDOFF_Taska905.md        原始交接手册（Carbon 版）
 docs/HANDOFF_Taska905_NEXT.md   精简交接（含 §12–§18 最新修正）
 docs/HANDOFF_Taska905_RESUME.md 完整历史（50 节，所有决策/踩坑/实测）
@@ -40,7 +45,7 @@ data/params_a905_raw.json       14 素数参数（threshold/slabs/allowance/...�
 data/params_composites.json     11 个非素数的 3361 slab 数据
 data/group_cyclo_a905.json      群分解 C1×Cs2×Cs3 与坐标编码
 data/plans_a905.json            因子插值计划
-scripts/                        knots / 参数 / Lean 生成器（17 个 Python + C 筛法）
+scripts/                        knots/参数脚本 + Task4965 参考模板（⚠️ gen_*.py 仍硬编码 4965 路径，勿直接运行覆盖）
 references/Task4965_backup/     4965 任务备份（GroupAll/AlgebraAll/Q*Base/Fac 模板，1.4 MB）
 ```
 
@@ -98,11 +103,11 @@ references/Task4965_backup/     4965 任务备份（GroupAll/AlgebraAll/Q*Base/F
 
 1. `AlgebraAll.lean`：从 `references/Task4965_backup/` 适配（1617 行）。
    需要把 16 路 `Good` 分支改成我们的 9 路，import 改到本包。
-2. Blocks/Base/Fac：
-   - 11,13,17：复用 `PrimePowerAP.Q9Hist`（refMod 9 / 2^19）；
-   - 19,23,29：直接适配 4965 的 `Q19/Q23/Q29Blocks`（refMod 25 / 2^18）；
-   - 31,37,41：从 1e6f865 的 refMod-49 文件按 `gen_blocks_base_fac.py` 适配。
-3. `Checks`：`gen_bridge_and_check.py` 模板 + `knots_a905.json` 的 116-bit 页数据。
+2. Blocks/Base/Fac（⚠️ 注意总文件数须 **≤ 64**，详见 `next-steps/Gemini task/PLAN.md` §0 的合并布局）：
+   - 11,13,17（`rate = 2^19, r = 1`）：**不能**复用 `Q9Hist`（`q ∤ 9`）；需直接从 `CommonBands` 构建，模板参考 `Task1e6f865/Q15Blocks.lean`（或 `references/Task4965_backup/Q12Blocks.lean`）；
+   - 19,23,29（`rate = 2^18, r = 2`）：直接适配 `references/Task4965_backup/Q19/Q23/Q29Blocks.lean`；
+   - 31,37,41（`rate = 2^17, r = 4`）：适配 `Task1e6f865/Q35Blocks.lean`（或 `Q39/Q51Blocks`）。
+3. `Checks`：按速率合并为 `Checks19`/`Checks18`/`Checks17`（读 `data/knots_a905.json` 116-bit 页数据，避免超 64 文件上限）。
 4. 入口 `interval_cases`：11 个非素数 → `AllNonPrime.allNonPrime`；9 个素数 → 新的 `allPrime`。
 
 ### B. 43,47

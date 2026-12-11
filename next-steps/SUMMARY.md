@@ -1,0 +1,33 @@
+# 本轮核验与修改总结（Gemini task）
+
+> **角色**：`Gemini task`  
+> **时间**：2026-12-11（北京时间）  
+> **详细文档**：
+> - [`next-steps/Gemini task/PLAN.md`](Gemini%20task/PLAN.md) — 三线收口（A: `11…41` / B: `43,47` / C: `3,5,7`）执行指令与 `≤ 64` 文件预算
+> - [`next-steps/Gemini task/AUDIT_AND_FIXES.md`](Gemini%20task/AUDIT_AND_FIXES.md) — 全仓核验结果、已修错误与剩余注意事项
+
+## 1. 核验通过的核心资产
+
+- **非素数与高区证明完整**：`AllNonPrime.lean`、`Composites.lean` 已闭合 11 个非素数模数的 3361 界；`Slabs.lean`、`AnalyticHigh.lean` 已闭合全部 25 个奇数模数的高区（GRH）界，`Slabs.thr` 与 `Parameters.threshold` 对 14 个素数逐一匹配；全仓无 `sorry`、`axiom`、`native_decide`（入口桩文件除外）。
+- **底层与参数模块自洽**：`MeshExt.lean`、`RegistersExt.lean`、`Parameters.lean`、`GroupAll.lean` 逻辑正确，`Parameters.pin_constants` 通过纯重写转发 `PrimePowerAP.Mesh.pin_constants`。
+- **数据文件校验一致**：`knots_a905.json` 分块数与升档后的 `cellCount` 完全匹配；`group_cyclo_a905.json` 与 `plans_a905.json` 完整覆盖 14 个素数的所有阶与缺失乘法计划（`[11,15,18,20,21,23,28,36,40]`）。
+
+## 2. 本轮发现并修正的 5 处问题
+
+1. **修正 `data/params_a905_raw.json` 过期参数**：原文件仍为升档前的旧 `rate`（`3,5` 为 `2^19`、`7,11` 为 `2^18`、`13,17` 为 `2^17`）与旧 `cellCount`，与 `Parameters.lean` 和 `knots_a905.json` 冲突。已全面更新为升档后的精确值，并用精确整数 `atIndex` 验证 14 个素数全部满足 `topNode >= threshold`。
+2. **修正 `README.md` §5.A.2 对 `q=11,13,17` 的 Blocks 错误路线**：原文档建议复用 `PrimePowerAP.Q9Hist`（`refMod 9`），因 `11,13,17 ∤ 9` 在数学上不可行，且 `Task1e6f865` 的 `Q33/39/51Blocks` 采样率不匹配。已更正为基于 `CommonBands` 按 `rate = 2^19, r = 1` 构建（参照 `Task1e6f865/Q15Blocks.lean` 或 `references/Task4965_backup/Q12Blocks.lean`）。
+3. **规避 CI 64 文件上限陷阱**：若按 14 素数各拆 4 个文件会达 ~71 文件，超平台 64 文件限制。已在 `Gemini task/PLAN.md` §0 固化 **44–49 文件合并布局**（按采样率合并 `Checks19/18/17/357`、合并 `Base+Fac`、精简 `SharedScalars`）。
+4. **修正 `Parameters.lean` 误导注释并明确 C 线隔离**：修正 `denFactor` 的误导性文档注释（仅改注释，未改证明代码）；并明确 `Parameters.lean` 中 `refMod 3/5/7 => 9` 与 `gridDepth = 21/20` 不一致，因此 `q=3,5,7` 须走独立的 `ChunkedCore` 命名空间对接 `MeshExt`，不得并入 `SmallModAP.Good`。
+5. **标注 `scripts/` 硬编码风险**：`gen_*.py`、`regen_parameters.py` 等脚本硬编码了 `params_4965.json` 与 `Task4965` 路径，已在 `AGENTS.md`、`README.md` 和 `AUDIT_AND_FIXES.md` 中标注严禁直接运行覆盖 `lean/`。
+
+## 3. 本轮文件改动清单
+
+| 路径 | 动作 | 说明 |
+|---|---|---|
+| `data/params_a905_raw.json` | 修改 | 更新为升档后的精确 `rate`/`gridDepth`/`cellCount`/`topNode` |
+| `lean/.../Parameters.lean` | 修改 | 修正 `denFactor` 文档注释（零代码改动） |
+| `next-steps/SUMMARY.md` | 新增 | 本轮核验与修改总结（本文件） |
+| `next-steps/Gemini task/PLAN.md` | 新增 | `Gemini task` 制定的三线收口执行计划与文件数预算 |
+| `next-steps/Gemini task/AUDIT_AND_FIXES.md` | 新增 | `Gemini task` 全仓核验报告与修复明细 |
+| `AGENTS.md` | 新增 | Agent 接手必读入口、角色目录约定与硬性红线 |
+| `README.md` | 修改 | 顶部增加入口提示、修正 §5.A.2、补充 64 文件预算与脚本警告 |

@@ -136,8 +136,8 @@ def allowance : ℕ → ℕ
   | 47 => 755
   | _ => 0
 
-/-- Denominator of the rank density: `W * φ(q)`, except `q = 43, 47` where
-`q` itself divides the wheel, so the density denominator is `W * q`. -/
+/-- Denominator factor of the rank density: `φ(q)` when `q ∣ W` (density `φ(W) / (W * φ(q))`),
+and `q` for `q = 43, 47` where `q ∤ W` (extended wheel `W * q`, density `φ(W) / (W * q)`). -/
 def denFactor : ℕ → ℕ
   | 43 => 43
   | 47 => 47
