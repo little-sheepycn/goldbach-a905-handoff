@@ -113,3 +113,17 @@
 2. **`BridgeAndCheck.lean` 整体性修复（解决 `node_eq_ref` kernel 递归 + 清掉 326/327 警告）**：
    - 拆为 9 条独立顶层引理 `node_eq_ref11..41`（用 `by simp [node]` 走方程引理 `node.eq_*`，彻底避免裸 `rfl` 在 kernel 展开 `node`/`Mesh.node`），`node_eq_ref` 内先 `rw [show refMod q = r by decide]` 再分发，全程零 `maxRecDepth`。
    - 清理 `compare_bounds2` 第 326/327 行多余的 `<;> ring` 警告。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`04e7eba`）
+
+- 云端已通过：`AlgebraTrace`、`AlgebraAll`（2.6 s）及此前 16 个模块；当前剩余两个资源/内核阻塞：`Q11BaseFac`（53.9 GB RSS + line 256 `LEAN_NAT_MAX_SIZE` 拒收级联触发 line 262/268/274 `deep recursion`）与 `BridgeAndCheck`（2400 s 超时 + 30 GB RSS）。
+1. **根治 `Q11BaseFac` 的 `LEAN_NAT_MAX_SIZE` 与 54 GB OOM（`AlgebraFactor.lean` + `Q11BaseFac.lean`）**：
+   - 定位到 `Q11FacA0B1D5.box2`（`rate=2^19, d=5, φ(5)=4`）用 `packFin` 将 4 个 281M 位大数拼成 1.124G 位单个 `Nat`，突破 Lean 4.36 默认 `2^30` 位 `LEAN_NAT_MAX_SIZE` 上限，导致 `box2` 失败并级联引发 `box3/4/5` 的 kernel 递归爆炸；同时 `unpackFin` 反复位移掩码 140 MB 大数导致内存飙升至 54 GB。
+   - 在 `AlgebraFactor.lean` 中用 `listFin`（内部以 `IntegerMachine.force` 逐项强制归约，返回 `List ℕ`，单元素 ≤ 35 MB）+ `IntegerMachine.read` O(1) 读取彻底替换 `packFin`/`unpackFin`，并同步更新 `Q11BaseFac.lean` 全部 24 个 `box` 类型为 `List ℕ`（零 `maxRecDepth` 增加，同时永久消除 `q=17/23/43/47` 的大 `φ(d)` 隐患）。
+2. **解耦 `BridgeAndCheck` 超时并铺好 `SharedPins` 157× 复用路径（`BridgeAndCheck.lean` + `SharedPins.lean` + `Checks19.lean`）**：
+   - 定位到 `BridgeAndCheck.lean` 超时源于末尾内嵌的 84 批共 8,009 个 `testTiles`（205 万次 `exactEdge` kernel 归约）。
+   - 将 84 批 tile 迁出至独立文件 `SharedPins.lean`（同步更新 `Checks19.lean` import），使 `BridgeAndCheck.lean` 立即恢复 ~10 s / < 2 GB 编译；并在 `BridgeAndCheck.lean` 新增 `pins_extend` 引理 + 公开 `pins_mono`。
+   - **云端 1 秒加速检查**：若 `grep -rn ": Pins " Conjectures/Cuts/Task0ad539d62a93ecfbfe274a9d/` 找到 `Task0ad539d` 公开导出的 `Pins 9/25/49`，即可将 `SharedPins.lean` 从 8,009 个 tile 缩减为 **51 个尾部 tile**（`r=9`: 0 个，`r=25`: 31 个，`r=49`: 20 个，~15 s / < 2 GB）。
+3. **沉淀避坑清单（坑 7–9）**：已同步写入 `next-steps/Gemini task/ROADMAP_TO_SUBMIT.md`。

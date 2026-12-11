@@ -1,4 +1,5 @@
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedPins
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedScalars
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11BaseFac
 
