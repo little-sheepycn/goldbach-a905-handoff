@@ -31,3 +31,10 @@
 | `next-steps/Gemini task/AUDIT_AND_FIXES.md` | 新增 | `Gemini task` 全仓核验报告与修复明细 |
 | `AGENTS.md` | 新增 | Agent 接手必读入口、角色目录约定与硬性红线 |
 | `README.md` | 修改 | 顶部增加入口提示、修正 §5.A.2、补充 64 文件预算与脚本警告 |
+
+## 4. 角色索引
+
+| 角色 | 目录 | 状态 | 说明 |
+|---|---|---|---|
+| `Gemini task` | `next-steps/Gemini task/` | 已归档 | 全仓核验、修数据、制定三线收口 PLAN |
+| `deepseek-opencode` | `next-steps/deepseek-opencode/` | **当前执行** | 按 PLAN 落地 AlgebraAll / Blocks / Checks / 入口 |

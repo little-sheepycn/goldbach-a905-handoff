@@ -1,9 +1,10 @@
 # AGENTS.md — 接手开发必读
 
-> **下一步执行指令与核验修正已放在 `next-steps/` 目录（按角色分目录存放，当前角色为 `Gemini task`），开工前请务必先读：**
-> 1. **[`next-steps/SUMMARY.md`](next-steps/SUMMARY.md)** — 本轮核验与修改总览。
+> **下一步执行指令与核验修正已放在 `next-steps/` 目录（按角色分目录存放，当前执行角色为 `deepseek-opencode`），开工前请务必先读：**
+> 1. **[`next-steps/SUMMARY.md`](next-steps/SUMMARY.md)** — 本轮核验与修改总览与角色索引。
 > 2. **[`next-steps/Gemini task/PLAN.md`](next-steps/Gemini%20task/PLAN.md)** — 三线收口（A: `11…41` / B: `43,47` / C: `3,5,7`）的精确执行步骤与文件数预算。
 > 3. **[`next-steps/Gemini task/AUDIT_AND_FIXES.md`](next-steps/Gemini%20task/AUDIT_AND_FIXES.md)** — 已核验模块清单与本轮修正的错误/隐患。
+> 4. **[`next-steps/deepseek-opencode/README.md`](next-steps/deepseek-opencode/README.md)** — 当前执行角色的定位、执行日志与约束。
 >
 > *多角色协作约定：后续其他角色新增阶段指令时，请存入 `next-steps/<角色名>/` 并在 `next-steps/SUMMARY.md` 更新索引。*
 
