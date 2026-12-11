@@ -357,7 +357,7 @@ theorem cell2 {q a i : ℕ} (hm : SmallModAP.Good q)
   obtain ⟨h1, h2⟩ := compare_bounds2 hp dp cp lp up lh uh
   exact ⟨by omega, h1.trans' (sub_le_sub_left budget _), h2.trans (add_le_add_right budget _)⟩
 
-theorem of_checks_single (hGRH : SmallModAP.AnalyticHigh.GRHHyp)
+theorem of_checks_single (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
     {q a n : ℕ} (hm : SmallModAP.Good q)
     (ha : a < q) (hc : a.Coprime q) (hn : 10 ^ 12 ≤ n)
     (finite_checks : ∀ i < SmallModAP.cellCount q, checked2 q a i) :
@@ -370,7 +370,7 @@ theorem of_checks_single (hGRH : SmallModAP.AnalyticHigh.GRHHyp)
   · exact low_of_cells2 hm hn (by omega) (fun i hi =>
       cell2 hm ha hc (SmallModAP.uniform_bounds q hm) (finite_checks i hi))
 
-theorem of_checks2 (hGRH : SmallModAP.AnalyticHigh.GRHHyp)
+theorem of_checks2 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
     (finite_checks : ∀ q a : ℕ, SmallModAP.Good q → a < q →
       a.Coprime q → ∀ i < SmallModAP.cellCount q, checked2 q a i)
     (q a n : ℕ) (hm : SmallModAP.Good q)
@@ -1336,17 +1336,22 @@ private theorem u17b10 : T 49 14147 1147 := tileJoin u17b9 u17b8
 theorem pins17 : Pins 49 (KnotGrid.origin 49) (73344 + 1) :=
   pins_of_tiles (r := 49) (N := 73344) (by decide) (by decide) u17b10
 
+private theorem pins_mono {r orig N M : ℕ} (h : Pins r orig (M + 1)) (hle : N ≤ M) :
+    Pins r orig (N + 1) :=
+  fun v lo hi => h v lo (by omega)
+
+set_option maxRecDepth 32768 in
 theorem pinsOf {q : ℕ} (hm : SmallModAP.Good q) :
     Pins (SmallModAP.refMod q) (KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1) := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact fun v lo hi => pins19 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins19 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins19 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins18 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins18 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins18 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins17 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins17 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
-  · exact fun v lo hi => pins17 v lo (by dsimp only [SmallModAP.refMod, SmallModAP.cellCount] at hi; omega)
+  · exact pins_mono pins19 (by decide)
+  · exact pins_mono pins19 (by decide)
+  · exact pins_mono pins19 (by decide)
+  · exact pins_mono pins18 (by decide)
+  · exact pins_mono pins18 (by decide)
+  · exact pins_mono pins18 (by decide)
+  · exact pins_mono pins17 (by decide)
+  · exact pins_mono pins17 (by decide)
+  · exact pins_mono pins17 (by decide)
 
 end SmallModAP.SharedPins

@@ -485,14 +485,9 @@ private theorem nmod_lt_eq30 {a n : ℕ} (h : a < n) : Nat.mod a n = a := Nat.mo
 
 private theorem tag_decomp (tag : ℕ) :
     tag = tagOf (decide (Nat.mod (tag / 2) 2 = 1)) (decide (Nat.mod tag 2 = 1)) (tag / 4) := by
+  change tag = tagOf (decide ((tag / 2) % 2 = 1)) (decide (tag % 2 = 1)) (tag / 4)
   unfold tagOf
-  have h1 : Nat.mod tag 2 < 2 := Nat.mod_lt tag (by decide)
-  have h2 : Nat.mod (tag / 2) 2 < 2 := Nat.mod_lt (tag / 2) (by decide)
-  have h3 := Nat.div_add_mod tag 2
-  have h4 := Nat.div_add_mod (tag / 2) 2
-  have h5 : tag / 4 = (tag / 2) / 2 := by rw [Nat.div_div_eq_div_mul]
-  rw [h5]
-  split_ifs <;> omega
+  split_ifs with h1 h2 <;> simp only [decide_eq_true_eq] at h1 h2 <;> omega
 
 private theorem tagOf_inj {p1 p2 q1 q2 : Bool} {d1 d2 : ℕ}
     (h : tagOf p1 p2 d1 = tagOf q1 q2 d2) : p1 = q1 ∧ p2 = q2 ∧ d1 = d2 := by
@@ -506,7 +501,7 @@ private theorem indicator30 {s1 s2 s3 t : ℕ}
     (x : ℕ → ℕ → ℕ) :
     (∑ d ∈ s3.divisors, ∑ j ∈ range d.totient,
       paritySum s1 (fun p1 => paritySum s2 (fun p2 =>
-        ((if tagOf p1 p2 d = divisor t ∧ j = index t then weight t else 0) * x (tagOf p1 p2 d) j : ℕ) : ℤ))) =
+        (((if tagOf p1 p2 d = divisor t ∧ j = index t then weight t else 0) * x (tagOf p1 p2 d) j : ℕ) : ℤ)))) =
     (weight t * x (divisor t) (index t) : ℕ) := by
   rw [sum_eq_single_of_mem (divisor t / 4) hd]
   · rw [sum_eq_single_of_mem (index t) (mem_range.mpr hj)]
@@ -525,18 +520,18 @@ private theorem indicator30 {s1 s2 s3 t : ℕ}
       simp_rw [hterm]
       unfold paritySum
       rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2
-      · rw [h1, h2]; split_ifs <;> simp
-      · rw [h1, h2]; split_ifs <;> cases p2t <;> simp
-      · rw [h1, h2]; split_ifs <;> cases p1t <;> simp
+      · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> by_cases hs2 : s2 = 2 <;> simp [hs1, hs2]
+      · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> cases p2t <;> simp [hs1]
+      · rw [h1, h2]; by_cases hs2 : s2 = 2 <;> cases p1t <;> simp [hs2]
       · rw [h1, h2]; cases p1t <;> cases p2t <;> simp
     · intro j _ ne
-      unfold paritySum; split_ifs <;> simp [ne]
+      unfold paritySum; simp [ne]
   · intro d _ ne
     apply sum_eq_zero; intro j _
     have hne : ∀ p1 p2 : Bool, tagOf p1 p2 d ≠ divisor t := by
       intro p1 p2 heq; rw [tag_decomp (divisor t)] at heq
       exact ne (tagOf_inj heq).2.2
-    unfold paritySum; split_ifs <;> simp [hne]
+    unfold paritySum; simp [hne]
 
 private theorem paritySum_add (s : ℕ) (f g : Bool → ℤ) :
     paritySum s (fun p => f p + g p) = paritySum s f + paritySum s g := by

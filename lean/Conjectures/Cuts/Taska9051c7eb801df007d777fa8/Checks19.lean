@@ -1435,7 +1435,7 @@ theorem finite_checks (a : ℕ) (ha : a < 11) (hc : a.Coprime 11) (i : ℕ) (hi 
   rw [← repr]
   exact CellPages2.sound2 (by decide) h _ _ (all _ h) i hi
 
-theorem q11_3361 (hGRH : SmallModAP.AnalyticHigh.GRHHyp) {a n : ℕ}
+theorem q11_3361 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp) {a n : ℕ}
     (ha : a < 11) (hc : a.Coprime 11) (hn : 10 ^ 12 ≤ n) :
     |(∑ k ∈ (Finset.range (n + 1)).filter (fun k => Nat.mod k 11 = Nat.mod a 11),
       ArithmeticFunction.vonMangoldt k) - (n : ℝ) / Nat.totient 11| ≤
