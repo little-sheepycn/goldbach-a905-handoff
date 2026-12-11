@@ -61,3 +61,16 @@
 - 新增 `BridgeAndCheck.lean`（`SharpPow4`/`NodeCert2`/`CellCheck2`/`CellPages2`/`JointClassGate2` + 内置 `SharedPins` 三速率覆盖；直接复用 `Task0ad539d` 的 `Table 9/25/49`，零 `RegistersExt` 依赖，直接对接 `AnalyticHigh.high3361` 输出 `3361` 界）。
 - 新增 `Checks19.lean`（`q = 11` 完整闭环：143 个 knot chunk、4565 页检查、10 个剩余类 `gate0..gate9` 与首个完整素数主定理 `Q11Checks.q11_3361`）。
 - 详见 `next-steps/Gemini task/Q11_CLOSE_GUIDE.md`。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`92b24ac`）
+
+1. **修复 `SharedScalars.lean` 4 处报错**：
+   - 删除触发递归深度的 `base_total30`，在 `next30` 的 `wide` 中先 `unfold SP30` + `generalize SmallModAP.refMod q = r0` 再直接复用 `PackedPower.base_total r0` 与 `norm_num [PrimePowerAP.HistTile.bound]`（与已通过的 `sp_eval_lt` 同构）。
+   - `fromPrimePower1` 中用显式 `Nat.mod ... = ...` 引理搭配 `hc.trans hmod` / `hmod2.symm`，解决 `Exact` 的 `.mod` 与 `Nat.mod_eq_of_lt` 的 `%` 不匹配问题。
+2. **修复 `AlgebraTrace.lean` 3 处报错**：
+   - 抽出 `tagOf_div4 / tagOf_p1 / tagOf_p2` 三条私有引理，先 `change` 将 `Nat.mod` 转为 `%` 再由 `omega` 秒证（无需 `interval_cases d`）。
+   - `asValid30` 的 `hval` 改用局部全称辅助引理 + `rintro _ _ _ rfl rfl rfl` 同步替换依赖 `dite` 中的 `d / p1 / p2`，彻底解决 `motive is not type correct`。
+   - `combined30_eq` 与 `output30_eq` 均将 `split_ifs` 替换为显式 `by_cases h1 : ... = 2 <;> by_cases h2 : ... = 2` + `if_pos/if_neg`，消除分支命名错位。
+3. **输出后续全链路路线图**：新建 `next-steps/Gemini task/ROADMAP_TO_SUBMIT.md`，给出 52–53 文件 CI 预算表与 Phase 1–5 并行分工（Phase 1 `q=11` 首闭环 → Phase 2 A 线 9 素数 → Phase 3 B 线 43/47 → Phase 4 C 线 3/5/7 → Phase 5 总装压测）。

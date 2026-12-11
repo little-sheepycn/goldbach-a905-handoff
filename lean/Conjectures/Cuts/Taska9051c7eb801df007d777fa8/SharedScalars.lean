@@ -18,8 +18,6 @@ private theorem force_eq {α : Type} (x : ℕ) (f : ℕ → α) : force x f = f 
 private theorem width_le30 {q : ℕ} (hm : SmallModAP.Good q) : SmallModAP.width q ≤ 26 := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-private theorem base_total30 (q : ℕ) : (∑ j ∈ range ((SP30 q 1).natDegree + 1), (SP30 q 1).coeff j) ≤ bound + 1 := by
-  rw [SP30]; exact PackedPower.base_total (SmallModAP.refMod q)
 
 private theorem sp_vanish {r0 : ℕ} (hr0 : HistBank.Good r0) {j : ℕ}
     (hj : PackedPower.baseLength r0 ≤ j) : (PackedPower.SP r0 1).coeff j = 0 := by
@@ -52,9 +50,16 @@ noncomputable def fromPrimePower1 {q r0 : ℕ} (hr0 : HistBank.Good r0)
     have h1 : s.data = (PackedPower.SP r0 1).eval (2 ^ 64) := by
       have hc := s.correct
       unfold Exact at hc
-      rwa [Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_old)] at hc
+      have hmod : Nat.mod ((PackedPower.SP r0 1).eval (2 ^ 64)) ((2 ^ 64) ^ PackedPower.span r0 1) =
+          (PackedPower.SP r0 1).eval (2 ^ 64) :=
+        Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_old)
+      exact hc.trans hmod
     unfold Exact
-    rw [← hsp, h1, Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_new)]
+    rw [← hsp, h1]
+    have hmod2 : Nat.mod ((PackedPower.SP r0 1).eval (2 ^ 64)) ((2 ^ 64) ^ SmallModAP.span q 1) =
+        (PackedPower.SP r0 1).eval (2 ^ 64) :=
+      Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_new)
+    exact hmod2.symm
   fits := by
     intro i hi
     rw [← hsp, hw]
@@ -92,11 +97,19 @@ noncomputable def next30 {q k : ℕ} (hm : SmallModAP.Good q) (first : Scalar30 
   have wide : Fits 64 n (SP30 q (k + 1)).coeff := by
     intro i hi
     unfold SP30
-    rw [PackedPower.scalar_add (SmallModAP.refMod q) k 1]
-    have h := product_coeff_le (SP30 q k) (SP30 q 1) (hi.trans_le (span30_le (Nat.le_succ k)))
-      (fun j hj => (prev.fits j hj).le)
-    exact (h.trans (Nat.mul_le_mul (Nat.pow_le_pow_right (by decide : 0 < 2) (width_le30 hm)) (base_total30 q))).trans_lt
-      (by norm_num [PrimePowerAP.HistTile.bound] : 2 ^ 26 * (bound + 1) < 2 ^ 64)
+    have hprev : ∀ j < SmallModAP.span q k,
+        (PackedPower.SP (SmallModAP.refMod q) k).coeff j ≤ 2 ^ SmallModAP.width q := by
+      intro j hj
+      have hf := prev.fits j hj
+      unfold SP30 at hf
+      exact hf.le
+    generalize SmallModAP.refMod q = r0 at hprev ⊢
+    rw [PackedPower.scalar_add r0 k 1]
+    have h := product_coeff_le (PackedPower.SP r0 k) (PackedPower.SP r0 1)
+      (hi.trans_le (span30_le (Nat.le_succ k))) hprev
+    exact (h.trans (Nat.mul_le_mul (Nat.pow_le_pow_right (by decide : 0 < 2) (width_le30 hm))
+      (PackedPower.base_total r0))).trans_lt
+      (by norm_num [PrimePowerAP.HistTile.bound])
   ⟨x, exactV, of_fits ((width_le30 hm).trans (by decide)) _ wide (exact_pack exactV wide ▸ ok)⟩
 
 def checks30 (q first : ℕ) : ℕ → ℕ → ℕ → Bool

@@ -1,0 +1,82 @@
+# Task a905 后续全链路路线图与分工指南
+
+> 角色：`Gemini task` | 基准提交：`92b24ac` + 本轮 `SharedScalars` / `AlgebraTrace` 修复 | 更新时间：2026-12-11
+
+---
+
+## 一、本轮故障根因与修复核对
+
+### 1. `SharedScalars.lean`（4 处全部根治）
+| 原报错 | 根因 | 修复方案 |
+|---|---|---|
+| `L22:19` `base_total30` 递归超限 & `L98:95` `next30` 递归超限 | `SP30 q 1` 与 `SmallModAP.refMod q`（14 分支 `match`）在 `isDefEq` 核对 `base_total` 时触发深层展开；而 `sp_eval_lt` 中直接对自由变量 `r0` 调用 `PackedPower.base_total r0` 已零错通过 | 删除多余的 `base_total30`；在 `next30` 的 `wide` 中先 `unfold SP30` + `generalize SmallModAP.refMod q = r0 at hprev ⊢`，再直接复用 `PackedPower.base_total r0` + `norm_num [PrimePowerAP.HistTile.bound]` |
+| `L55:11` & `L57:19` `fromPrimePower1` `rw` 失败 | `Exact` 内部使用 `Nat.mod`（`.mod`），`Nat.mod_eq_of_lt` 使用 `%`（`HMod.hMod`），两者定义相等但语法不同，`rw` 无法匹配 | 改为显式 `have hmod : Nat.mod ... = ... := Nat.mod_eq_of_lt ...`，直接用 `hc.trans hmod` 与 `hmod2.symm` 闭合，彻底绕开 `rw` 模式匹配 |
+
+### 2. `AlgebraTrace.lean`（3 处全部根治）
+| 原报错 | 根因 | 修复方案 |
+|---|---|---|
+| `L604 / 606` `hp1_eq` / `hp2_eq` `omega` 失败 | `combinedData30` 中写的是 `Nat.mod ... 2`，`omega` 只识别 `%` 不识别 `Nat.mod` | 拆成 3 条干净的私有引理 `tagOf_div4 / tagOf_p1 / tagOf_p2`，先 `change decide (... % 2 = 1) = ...` 再 `unfold tagOf; cases p1 <;> cases p2 <;> simp <;> omega`（无需 `interval_cases d`） |
+| `L607` `hval` 依赖 `dite` 重写报 `motive not type correct` | `layers p1 p2 h.1 h.2.1 d h.2.2` 的类型依赖于 `d / p1 / p2`，无法直接原地 `rw` 或 `generalize` | 引入局部全称辅助断言 `haux : ∀ d' p1' p2', d' = d → p1' = p1 → p2' = p2 → ...`，用 `rintro _ _ _ rfl rfl rfl` 一次性同步替换依赖项，再 `rw [dif_pos ⟨hp1, hp2, hd⟩]; simp only [FactorBasis.extend, dif_pos hj]` |
+| `L662` `split_ifs` 分支 `h2` 命名错位 | `split_ifs` 自动命名分支顺序不透明 | 在 `combined30_eq` 与 `output30_eq` 两处均改为显式 `by_cases h1 : ... = 2 <;> by_cases h2 : ... = 2` 搭配 `simp only [if_pos/if_neg]` 与 `Or.inr h1 / Or.inr h2` |
+
+---
+
+## 二、当前进度盘点与 CI 预算
+
+- **已编译通过（14/18 文件）**：`MeshRate`、`MeshExt`、`Parameters`、`Slabs`、`AnalyticHigh`、`Composites`、`AllNonPrime`、`GroupAll`、`RegistersExt`、`CycloAlg`、`AlgebraCyclo`、`AlgebraFactor`、`CompositeBand`、`Q11Blocks`。
+- **本轮解堵（3 文件）**：`SharedScalars`、`AlgebraTrace`、`AlgebraAll`（4 行导出文件）。
+- **排队验证（4 文件）**：`Q11BaseFac`（已在仓库）+ `q11-close.patch` 中的 `AnalyticWheel`、`BridgeAndCheck`、`Checks19`。
+
+### 文件数与资源预算（红线：≤ 64 文件、≤ 8 MiB、≤ 16 GiB RAM、≤ 30 min）
+| 板块 | 规划文件清单 | 文件数 | 备注 |
+|---|---|---:|---|
+| 公共基础与合数 | `MeshRate/Ext`, `Parameters`, `Slabs`, `AnalyticHigh`, `Composites`, `AllNonPrime`, `GroupAll`, `CycloAlg`, `AlgebraCyclo/Factor/Trace/All`, `SharedScalars`, `CompositeBand`, `AnalyticWheel`, `BridgeAndCheck` | 17 | `BridgeAndCheck` 已改用 `Task0ad539d` 原生寄存器，最终提交前若 B/C 线不用 `RegistersExt.lean`（364 KB）可安全移除 |
+| **A 线（9 素数）** `11,13,17,19,23,29,31,37,41` | 9×`Q{q}Blocks` + 9×`Q{q}BaseFac` + 3×合并检查（`Checks19/18/17`） | 21 | 速率分桶：`2^19`（11/13/17）、`2^18`（19/23/29）、`2^17`（31/37/41） |
+| **B 线（2 素数）** `43, 47` | `WheelAnalytic43_47`, `Algebra43_47`, `Q43/47Blocks`, `Q43/47BaseFac`, `Checks43_47` | 7 | `s3 = 42, 46`（`d = 23` 需 8-bit 槽位），独立命名空间不改 `Parameters.lean` |
+| **C 线（3 小素数）** `3, 5, 7` | `ChunkedCore`, `Q3Checks`, `Q5Checks`, `Q7Checks`（含分块数据或拆 1–2 个数据文件） | 5–6 | `q=3` 用 `L=2^22`，`q=5,7` 用 `L=2^23`，复用 `AnalyticHigh` 高段 |
+| 总装入口 | `AllPrimes.lean` + 最终 Cut 入口 | 2 | 汇总 A(9) + B(2) + C(3) + `AllNonPrime`（全部奇数 $3 \le q \le 52$） |
+| **合计** | | **52–53** | 距离 64 上限留有 **11–12 个文件余量** |
+
+---
+
+## 三、五阶段推进路线图与并行分工
+
+### Phase 1：打通 `q = 11` 端到端首闭环（当前最高优先）
+- **`deepseek-opencode`（云端）**：
+  1. 应用本补丁，依次编译 `SharedScalars` → `AlgebraTrace` → `AlgebraAll`（记录 `tables30` 内存；若 `s3=36,40` 偏高则拆成 `tables30_small/36/40`）。
+  2. 编译 `Q11BaseFac`，实测 `box2..box7` 的 `conv => rhs; whnf` 峰值 RSS 与耗时。
+  3. 合入 `q11-close.patch`，并行编译 `AnalyticWheel`、`BridgeAndCheck`，最后编译 `Checks19`。
+- **`Gemini task`**：随时秒修云端日志中的类型细节；同时准备 A 线剩余 8 素数批量生成脚本。
+- **里程碑 M1**：`Q11Checks.q11_3361` 零 `sorry` 通过，确认全链路单素数内存/耗时基线。
+
+### Phase 2：A 线剩余 8 素数批量复制（预计最快提速段）
+按速率分三批推进，每批由 `Gemini task` 生成 Lean 源码、`deepseek-opencode` 云端并行编译验证：
+1. **Batch 2a（`rate = 2^19`）**：`q = 13, 17` → `Q13/17Blocks` + `Q13/17BaseFac` → 合并进 `Checks19.lean`。
+2. **Batch 2b（`rate = 2^18`）**：`q = 19, 23, 29` → 复用 `Task4965_backup` 的 `Q19/23/29Blocks` 结构 + `a905` 新 knots → 合并进 `Checks18.lean`。
+3. **Batch 2c（`rate = 2^17`）**：`q = 31, 37, 41` → 参照 `Task1e6f865` 的 `Q35/39/51Blocks` 结构 → 合并进 `Checks17.lean`。
+- **里程碑 M2**：9 个 A 线素数全部通过 `3361` 定理。
+
+### Phase 3：B 线（`q = 43, 47`）
+- **`Gemini task`**：
+  - 编写 `WheelAnalytic43_47.lean`（定义独立 `GoodB` 与 43/47 的 `errNum/endpointError/uniform/SharedPins`，**严禁修改 `Parameters.lean`** 以免破坏 A 线缓存）。
+  - 编写 `Algebra43_47.lean`（支持 `s3 = 42, 46`，为 `d = 23` 启用 8-bit 槽位）。
+  - 生成 `Q43/47Blocks`、`Q43/47BaseFac` 与 `Checks43_47.lean`。
+- **`deepseek-opencode`**：云端编译并监控 `d = 23` 下的 `tables` 与 `whnf` 峰值内存。
+- **里程碑 M3**：`q = 43, 47` 通过 `3361` 定理。
+
+### Phase 4：C 线（`q = 3, 5, 7` 分块核心）
+- **`Gemini task`**：编写 `ChunkedCore.lean`（`q=3` 用 `L=2^22`，`q=5,7` 用 `L=2^23`），并生成 `Q3/5/7` 的检查与边界衔接模块（复用 `AnalyticHigh`）。
+- **`deepseek-opencode`**：云端实测大窗口分块校验的耗时与内存，必要时按块拆分以保持单模块 < 8 GiB。
+- **里程碑 M4**：`q = 3, 5, 7` 通过 `3361` 定理。
+
+### Phase 5：总装、瘦身与提交前 CI 压测
+1. 编写总装定理：合并 A(9) + B(2) + C(3) 全部 14 个奇素数 + `AllNonPrime.lean`（全部奇合数 $9 \le q \le 51$），完整覆盖奇模 $3 \le q \le 52$、$x \ge 10^{12}$。
+2. 清理冗余文件（如确认未引用的 `RegistersExt.lean`），全库扫描确认零 `sorry / admit / axiom / native_decide`。
+3. 云端干净构建全量验证：总文件数 ≤ 64、总大小 ≤ 8 MiB、峰值 RSS ≤ 16 GiB、总时长 ≤ 30 min。
+
+---
+
+## 四、关键护栏（避免返工）
+1. **冻结 `Parameters.lean`**：B/C 线新增定义一律放各自模块，避免触发全库重编。
+2. **禁止在大 packed Nat 上对 `Finset.sum` 做 `conv => rhs; whnf`**：标量层一律复用 `Q*Family.s1` + `decide +kernel`，避免重演 105 GB OOM。
+3. **优先用 `Nat.mod` 显式引理与 `rfl` 替换**：遇到 `Exact`（`.mod`）与 `%` 混用或依赖 `dite` 重写，直接用 `trans`/`symm` 与全称 `rintro ... rfl` 辅助引理，不与 `rw` / `generalize` 硬碰。
