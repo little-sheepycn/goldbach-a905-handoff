@@ -189,3 +189,14 @@
    - 将 `packedOutputs2` 中的 `if sq` 从内层 lambda 提升到顶层 `match sq with | true => ... | false => ...`；
    - `fromPacked2` 改用 `checked.trans (hcoll1.trans (hcoll2.trans hrun))` / `checked.trans (hcoll.trans hrun)` 走 kernel 定义等价拼接，避免 `rw`/`simp` 对 binder 名称和内层 `ite` 匹配失败。
 3. **验证顺序**：`AlgebraFactor → AlgebraAll → SharedPins → BridgeAndCheck → Q11FacD5Init → Q11FacB0D5_2 → Checks19`（均为单文件 < 16 GiB 目标）。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`1e47901`）
+
+1. **根治 `Q11FacB0D5_2` 的 `exponent 281072376 exceeds threshold 256` 与 `maxRecDepth`**：
+   - 根因：`packedOutputs2` 用了 `Nat.mod x (period30 q (a + b))`，而 `period30 11 2 = 10 * 2 ^ 281072376`，Lean 4.36 kernel 拒绝展开指数 > 256 的 `Nat.pow`，导致 `Nat.mod` 停在符号态，`FactorMachine.run` 对未归约符号项递归爆炸。
+   - 修复：改用与 `initialWord30` 相同的位运算模约简原语 `TraceMachine.difference (Group30.size q) (bits30 q (a + b)) x 0`（内部走 `shiftRight`/`shiftLeft`，已在 `Q11FacD5Init` 实测 `4.05 s / 1.0 GB`），并用 `TraceIdentities.difference_eq` + `FactorMixer.normalized_congr` 3 行证得 `red_valid30`。
+2. **根治 `BridgeAndCheck` 的 300 s `norm_num` 超时**：
+   - 根因：`ideal_ge_11..37` 对 6 位有理数做 `^ 64` 的 `norm_num`（340 位分子/分母）及 8 项 `Finset.sum_range_succ` 分数展开，7 条引理合计超 300 s。
+   - 修复：改为 `exp_taylor4`（4 次 Taylor）+ `exp_lb_chain`（8 步整数截断平方链，每步缩放 `10^7`），全部 7 条引理仅用毫秒级 `ℕ` 不等式 `by decide`（≤ 35 位整数），彻底零大幂 `norm_num`。

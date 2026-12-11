@@ -37,58 +37,131 @@ theorem node_zero_le {q : ℕ} (hm : Good q) : node q 0 ≤ 1000000000000 := by
   rw [node_eq_ref hm]
   exact (PrimePowerAP.Mesh.endpoints (refGood hm)).1
 
-private theorem exp_lb_of_rat (j R thr : ℕ) (s : ℝ)
-    (hs0 : 0 ≤ s)
-    (htaylor : s ≤ ∑ k ∈ Finset.range 8, ((j : ℝ) / (64 * (R : ℝ))) ^ k / (k.factorial : ℝ))
-    (hpow : (thr : ℝ) ≤ s ^ 64) :
-    (thr : ℝ) ≤ Real.exp ((j : ℝ) / (R : ℝ)) := by
-  have hx : 0 ≤ (j : ℝ) / (64 * (R : ℝ)) := by positivity
-  have h1 : s ≤ Real.exp ((j : ℝ) / (64 * (R : ℝ))) :=
-    htaylor.trans (Real.sum_le_exp_of_nonneg hx 8)
-  have h2 : s ^ 64 ≤ Real.exp ((j : ℝ) / (R : ℝ)) := by
-    have hmul : ((64 : ℕ) : ℝ) * ((j : ℝ) / (64 * (R : ℝ))) = (j : ℝ) / (R : ℝ) := by
-      push_cast
-      rw [← mul_div_assoc, mul_div_mul_left _ _ (by norm_num : (64 : ℝ) ≠ 0)]
-    calc s ^ 64
-      _ ≤ (Real.exp ((j : ℝ) / (64 * (R : ℝ)))) ^ 64 := pow_le_pow_left₀ hs0 h1 64
-      _ = Real.exp (((64 : ℕ) : ℝ) * ((j : ℝ) / (64 * (R : ℝ)))) := (Real.exp_nat_mul _ 64).symm
-      _ = Real.exp ((j : ℝ) / (R : ℝ)) := by rw [hmul]
-  exact hpow.trans h2
+private theorem exp_taylor4 {x : ℝ} (hx : 0 ≤ x) :
+    1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24 ≤ Real.exp x := by
+  have h := Real.sum_le_exp_of_nonneg hx 5
+  norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at h
+  linarith only [h]
+
+private theorem exp_sq_step {a b : ℕ} {t : ℝ} (h : b * 10000000 ≤ a * a)
+    (ha : ((a : ℕ) : ℝ) / 10000000 ≤ Real.exp t) :
+    ((b : ℕ) : ℝ) / 10000000 ≤ Real.exp (2 * t) := by
+  have hS : (0 : ℝ) < 10000000 := by norm_num
+  have h1 : ((b : ℕ) : ℝ) / 10000000 ≤ (((a : ℕ) : ℝ) / 10000000) ^ 2 := by
+    rw [div_pow, div_le_div_iff₀ hS (by positivity), sq, sq]
+    have h' : ((b : ℕ) : ℝ) * 10000000 ≤ ((a : ℕ) : ℝ) * ((a : ℕ) : ℝ) := by exact_mod_cast h
+    linarith only [mul_le_mul_of_nonneg_right h' hS.le]
+  have h2 : (Real.exp t) ^ 2 = Real.exp (2 * t) := by
+    rw [sq, ← Real.exp_add, two_mul]
+  exact h1.trans ((pow_le_pow_left₀ (by positivity) ha 2).trans h2.le)
+
+private theorem exp_lb_chain (j R thr p0 p1 p2 p3 p4 p5 p6 p7 : ℕ)
+    (hR : 0 < R)
+    (h0 : 24 * p0 * (256 * R) ^ 4 ≤
+      10000000 * (24 * (256 * R) ^ 4 + 24 * j * (256 * R) ^ 3 + 12 * j ^ 2 * (256 * R) ^ 2 +
+        4 * j ^ 3 * (256 * R) + j ^ 4))
+    (h1 : p1 * 10000000 ≤ p0 * p0)
+    (h2 : p2 * 10000000 ≤ p1 * p1)
+    (h3 : p3 * 10000000 ≤ p2 * p2)
+    (h4 : p4 * 10000000 ≤ p3 * p3)
+    (h5 : p5 * 10000000 ≤ p4 * p4)
+    (h6 : p6 * 10000000 ≤ p5 * p5)
+    (h7 : p7 * 10000000 ≤ p6 * p6)
+    (h8 : thr * 10000000 * 10000000 ≤ p7 * p7) :
+    ((thr : ℕ) : ℝ) ≤ Real.exp (((j : ℕ) : ℝ) / ((R : ℕ) : ℝ)) := by
+  let D : ℝ := 256 * ((R : ℕ) : ℝ)
+  have hR' : (0 : ℝ) < (R : ℕ) := Nat.cast_pos.mpr hR
+  have hD : 0 < D := by dsimp [D]; positivity
+  let x : ℝ := ((j : ℕ) : ℝ) / D
+  have hx : 0 ≤ x := by dsimp [x]; positivity
+  have hp0 : ((p0 : ℕ) : ℝ) / 10000000 ≤ Real.exp x := by
+    have ht : ((p0 : ℕ) : ℝ) / 10000000 ≤ 1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24 := by
+      have h0' : 24 * ((p0 : ℕ) : ℝ) * D ^ 4 ≤
+          10000000 * (24 * D ^ 4 + 24 * ((j : ℕ) : ℝ) * D ^ 3 + 12 * ((j : ℕ) : ℝ) ^ 2 * D ^ 2 +
+            4 * ((j : ℕ) : ℝ) ^ 3 * D + ((j : ℕ) : ℝ) ^ 4) := by
+        dsimp [D]; exact_mod_cast h0
+      have hden : 0 < 10000000 * (24 * D ^ 4) := by positivity
+      apply (le_of_mul_le_mul_right · hden)
+      have heq1 : ((p0 : ℕ) : ℝ) / 10000000 * (10000000 * (24 * D ^ 4)) = 24 * ((p0 : ℕ) : ℝ) * D ^ 4 := by
+        ring
+      have heq2 : (1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24) * (10000000 * (24 * D ^ 4)) =
+          10000000 * (24 * D ^ 4 + 24 * ((j : ℕ) : ℝ) * D ^ 3 + 12 * ((j : ℕ) : ℝ) ^ 2 * D ^ 2 +
+            4 * ((j : ℕ) : ℝ) ^ 3 * D + ((j : ℕ) : ℝ) ^ 4) := by
+        have hD' : D ≠ 0 := hD.ne'
+        dsimp [x]; field_simp; ring
+      linarith only [h0', heq1, heq2]
+    exact ht.trans (exp_taylor4 hx)
+  have hp1 := exp_sq_step h1 hp0
+  have hp2 := exp_sq_step h2 hp1
+  have hp3 := exp_sq_step h3 hp2
+  have hp4 := exp_sq_step h4 hp3
+  have hp5 := exp_sq_step h5 hp4
+  have hp6 := exp_sq_step h6 hp5
+  have hp7 := exp_sq_step h7 hp6
+  have h8' : ((thr : ℕ) : ℝ) ≤ (((p7 : ℕ) : ℝ) / 10000000) ^ 2 := by
+    rw [div_pow, le_div_iff₀ (by positivity), sq, sq]
+    have h8r : ((thr : ℕ) : ℝ) * 10000000 * 10000000 ≤ ((p7 : ℕ) : ℝ) * ((p7 : ℕ) : ℝ) := by
+      exact_mod_cast h8
+    linarith only [h8r]
+  have hfin : (Real.exp (2 * (2 * (2 * (2 * (2 * (2 * (2 * x)))))))) ^ 2 =
+      Real.exp (((j : ℕ) : ℝ) / ((R : ℕ) : ℝ)) := by
+    rw [sq, ← Real.exp_add]
+    congr 1
+    have harg : 2 * (2 * (2 * (2 * (2 * (2 * (2 * x)))))) +
+        2 * (2 * (2 * (2 * (2 * (2 * (2 * x)))))) = 256 * x := by ring
+    rw [harg]
+    dsimp [x, D]
+    rw [← mul_div_assoc, mul_div_mul_left _ _ (by norm_num : (256 : ℝ) ≠ 0)]
+  exact h8'.trans ((pow_le_pow_left₀ (by positivity) hp7 2).trans hfin.le)
 
 private theorem ideal_ge_11 :
     ((9290000000000 : ℕ) : ℝ) ≤ Real.exp (((15655252 : ℕ) : ℝ) / ((524288 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 15655252 524288 9290000000000 (199313 / 125000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 15655252 524288 9290000000000
+    11237154 12627363 15945029 25424394 64639981 417832714 17458417688 30479634816867
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_17 :
     ((9310000000000 : ℕ) : ℝ) ≤ Real.exp (((15656532 : ℕ) : ℝ) / ((524288 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 15656532 524288 9310000000000 (318913 / 200000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 15656532 524288 9310000000000
+    11237261 12627603 15945635 25426327 64649810 417959793 17469038856 30516731855243
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_19 :
     ((9320000000000 : ℕ) : ℝ) ≤ Real.exp (((7828522 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 7828522 262144 9320000000000 (1594589 / 1000000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 7828522 262144 9320000000000
+    11237304 12627700 15945880 25427108 64653782 418011152 17473332319 30531734233020
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_23 :
     ((9340000000000 : ℕ) : ℝ) ≤ Real.exp (((7829034 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 7829034 262144 9340000000000 (797319 / 500000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 7829034 262144 9340000000000
+    11237390 12627893 15946368 25428665 64661700 418113544 17481893567 30561660268791
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_29 :
     ((9350000000000 : ℕ) : ℝ) ≤ Real.exp (((7829546 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 7829546 262144 9350000000000 (797343 / 500000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 7829546 262144 9350000000000
+    11237475 12628084 15946850 25430202 64669517 418214642 17490348678 30591229687801
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_31 :
     ((9350000000000 : ℕ) : ℝ) ≤ Real.exp (((3914773 : ℕ) : ℝ) / ((131072 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 3914773 131072 9350000000000 (797343 / 500000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 3914773 131072 9350000000000
+    11237475 12628084 15946850 25430202 64669517 418214642 17490348678 30591229687801
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem ideal_ge_37 :
     ((9360000000000 : ℕ) : ℝ) ≤ Real.exp (((3915029 : ℕ) : ℝ) / ((131072 : ℕ) : ℝ)) :=
-  exp_lb_of_rat 3915029 131072 9360000000000 (318947 / 200000) (by norm_num)
-    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
+  exp_lb_chain 3915029 131072 9360000000000
+    11237561 12628277 15947337 25431755 64677416 418316814 17498895687 30621135026450
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide)
 
 private theorem threshold_le_ideal {q : ℕ} (hm : Good q) :
     threshold q ≤ PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))

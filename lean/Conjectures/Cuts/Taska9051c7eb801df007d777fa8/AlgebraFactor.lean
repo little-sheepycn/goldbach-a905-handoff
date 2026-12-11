@@ -214,37 +214,32 @@ noncomputable def fromPackedLayer1 {q d : ℕ} (hq : SmallModAP.Good q) (p1 p2 :
     rw [checked, packedLayer1, read_collect_id r, initialWord30_eq]
     exact FactorMixer.normalized_congr (period30_pos hq 1) _
 
-private theorem mod_intModEq (a m : ℕ) : ((Nat.mod a m : ℕ) : ℤ) ≡ (a : ℤ) [ZMOD (m : ℤ)] := by
-  rw [Int.modEq_iff_dvd]
-  refine ⟨(a / m : ℕ), ?_⟩
-  have h := Nat.div_add_mod a m
-  change m * (a / m) + Nat.mod a m = a at h
-  have hz : (m : ℤ) * ((a / m : ℕ) : ℤ) + ((Nat.mod a m : ℕ) : ℤ) = (a : ℤ) := by
-    simpa only [Nat.cast_add, Nat.cast_mul] using congrArg (fun x : ℕ => (x : ℤ)) h
-  linarith
-
-private theorem red_valid30 {q d c k : ℕ} {p1 p2 : Bool} {A : Table30 q p1 p2 d}
-    (x : Layer30 A c) (hc : c ≤ k) (j : ℕ) (hj : j < d.totient) :
-    ((if j < d.totient then Nat.mod (FactorBasis.extend x.data j) (period30 q k) else 0 : ℕ) : ℤ) ≡
-      evaluation30 A c j [ZMOD (period30 q k : ℤ)] := by
-  rw [if_pos hj]
-  exact (mod_intModEq _ _).trans (reduced_valid30 x hc j hj)
+private theorem red_valid30 {q d c k : ℕ} {p1 p2 : Bool}
+    {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
+    (hq : SmallModAP.Good q) (hd : d ∣ s3 q)
+    (x : Layer30 (table30 hq p1 p2 hp1 hp2 hd) c) (hc : c ≤ k) (j : ℕ) (hj : j < d.totient) :
+    ((if j < d.totient then TraceMachine.difference (Group30.size q) (bits30 q k) (FactorBasis.extend x.data j) 0 else 0 : ℕ) : ℤ) ≡
+      evaluation30 (table30 hq p1 p2 hp1 hp2 hd) c j [ZMOD (period30 q k : ℤ)] := by
+  rw [if_pos hj, TraceIdentities.difference_eq (size_pos hq)]
+  apply (FactorMixer.normalized_congr (period30_pos hq k) _).trans
+  simpa only [Nat.cast_zero, sub_zero] using reduced_valid30 x hc j hj
 
 noncomputable def packedOutputs2 {q d a b : ℕ} {p1 p2 : Bool}
     {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
     (hq : SmallModAP.Good q) (hd : d ∣ s3 q)
     (u : Layer30 (table30 hq p1 p2 hp1 hp2 hd) a) (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b)
     (sq : Bool) : List ℕ :=
-  let M := period30 q (a + b)
+  let h := Group30.size q
+  let w := bits30 q (a + b)
   match sq with
   | true =>
-    IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend u.data i) M) (fun us =>
-      FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (a + b)) true
+    IntegerMachine.collect (fun i => TraceMachine.difference h w (FactorBasis.extend u.data i) 0) (fun us =>
+      FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) h w true
         (IntegerMachine.read us) (IntegerMachine.read us) listFin) d.totient []
   | false =>
-    IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend u.data i) M) (fun us =>
-      IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend v.data i) M) (fun vs =>
-        FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (a + b)) false
+    IntegerMachine.collect (fun i => TraceMachine.difference h w (FactorBasis.extend u.data i) 0) (fun us =>
+      IntegerMachine.collect (fun i => TraceMachine.difference h w (FactorBasis.extend v.data i) 0) (fun vs =>
+        FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) h w false
           (IntegerMachine.read us) (IntegerMachine.read vs) listFin) d.totient []) d.totient []
 
 noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
@@ -258,14 +253,21 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
   valid r := by
     let A := table30 hq p1 p2 hp1 hp2 hd
     let M := planOf hq hd
-    let gu : ℕ → ℕ := fun i => if i < d.totient then Nat.mod (FactorBasis.extend u.data i) (period30 q (a + b)) else 0
-    let gv : ℕ → ℕ := fun i => if i < d.totient then Nat.mod (FactorBasis.extend v.data i) (period30 q (a + b)) else 0
+    let gu : ℕ → ℕ := fun i =>
+      if i < d.totient then TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend u.data i) 0 else 0
+    let gv : ℕ → ℕ := fun i =>
+      if i < d.totient then TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend v.data i) 0 else 0
     cases sq
-    · have hcoll1 := collect_read (f := fun i => Nat.mod (FactorBasis.extend u.data i) (period30 q (a + b))) (h := d.totient)
-        (next := fun fu => IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend v.data i) (period30 q (a + b)))
+    · have hcoll1 := collect_read
+        (f := fun i => TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend u.data i) 0)
+        (h := d.totient)
+        (next := fun fu => IntegerMachine.collect
+          (fun i => TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend v.data i) 0)
           (fun vs => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (a + b)) false
             fu (IntegerMachine.read vs) listFin) d.totient [])
-      have hcoll2 := collect_read (f := fun i => Nat.mod (FactorBasis.extend v.data i) (period30 q (a + b))) (h := d.totient)
+      have hcoll2 := collect_read
+        (f := fun i => TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend v.data i) 0)
+        (h := d.totient)
         (next := fun fv => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (a + b)) false
           gu fv listFin)
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gv (sq := false)
@@ -274,8 +276,10 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
       rw [hval, read_listFin _ r]
       apply (FactorMixer.normalized_congr (period30_pos hq (a + b)) _).trans
       rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
-      exact IntegerMixer.coordinate_congr _ _ (red_valid30 u (by omega)) (red_valid30 v (by omega))
-    · have hcoll := collect_read (f := fun i => Nat.mod (FactorBasis.extend u.data i) (period30 q (a + b))) (h := d.totient)
+      exact IntegerMixer.coordinate_congr _ _ (red_valid30 hq hd u (by omega)) (red_valid30 hq hd v (by omega))
+    · have hcoll := collect_read
+        (f := fun i => TraceMachine.difference (Group30.size q) (bits30 q (a + b)) (FactorBasis.extend u.data i) 0)
+        (h := d.totient)
         (next := fun fu => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (a + b)) true
           fu fu listFin)
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gu (sq := true)
@@ -289,8 +293,8 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
         intro j hj
         have hEq : gu j = gv j := by dsimp [gu, gv]; rw [hveq]
         rw [hEq]
-        exact red_valid30 v (by omega) j hj
-      exact IntegerMixer.coordinate_congr _ _ (red_valid30 u (by omega)) hgv
+        exact red_valid30 hq hd v (by omega) j hj
+      exact IntegerMixer.coordinate_congr _ _ (red_valid30 hq hd u (by omega)) hgv
 
 def tagOf (p1 p2 : Bool) (d : ℕ) : ℕ := 4 * d + (if p1 then 2 else 0) + (if p2 then 1 else 0)
 
