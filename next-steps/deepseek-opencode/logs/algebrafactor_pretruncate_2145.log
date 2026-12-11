@@ -1,0 +1,14 @@
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraFactor.lean:274:6: `simp` made no progress
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraFactor.lean:288:10: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  IntegerMachine.read (listFin ?m.299) ↑r
+in the target expression
+  ↑(IntegerMachine.read
+        (IntegerMachine.collect (fun i => (extend u.data i).mod (period30 q (a + b)))
+          (fun us =>
+            if True then
+              run (IntegerMachineProof.erase (planOf hq hd)) (size q) (bits30 q (a + b)) true (IntegerMachine.read us)
+                (IntegerMachine.read us) listFin
+            else
+              IntegerMachine.collect (fun i => (extend v.data i).mod (period30 q (a + b)))

@@ -632,3 +632,50 @@ Q11FAC EXIT 0
 
 ## 日志
 - `next-steps/deepseek-opencode/logs/q11fac_split_2130.log`
+
+---
+
+# 21:45 更新（`fix-atIndex-endpoints-and-pretruncate-q11facd5` 验证）
+
+## `AlgebraFactor.lean`：patch 的预截断证明不通过
+
+应用 `20821bb` 后，`AlgebraFactor` 编译失败：
+
+1. **line 224 `mod_intModEq`**：`push_cast` 把 `↑(a / m)` 改写成 `↑a / ↑m`，
+   `linarith` 失败（报 `a - a%m < m*(a/m)` 反例）。
+   本地已改成 `simpa only [Nat.cast_add, Nat.cast_mul] using congrArg ...`，
+   这一处已修。
+2. **line 274 / 286**（`fromPacked2` 的 `rw [if_neg/if_pos, hcoll1, hcoll2, hrun, read_listFin]`）：
+   - `rw` 找不到 `hcoll1/hcoll2` 的模式（目标里的 binder 名是 `us`，`hcoll` 是 `xs`，
+     rw 不做 alpha 匹配）；
+   - 改成 `simp only [hcoll1, hcoll2, hrun]` 后报 `simp made no progress`；
+   - 去掉 `if_neg/if_pos` 后仍在 `rw [read_listFin]` 处 pattern 失败。
+   
+   **需要 Gemini 重写 `fromPacked2` 这段证明**：`cases sq` 已经把 `sq` 特化，
+   `packedOutputs2` 展开后是嵌套的 `collect`；建议用
+   `conv => lhs; rw [hcoll1]` 或先 `change` 成与 `hcoll1` 完全相同的 binder 形式，
+   再逐步替换，而不是一条 `rw` 列表。
+
+## `BridgeAndCheck`：改用 `Edges.atIndex` 后仍然 27.8 GB / 145 s
+
+```
+145 s : 27.8 GB RSS（仍在跑）
+```
+`node0_le_9` / `top_ok_*` 现在确实用的是 `Edges.atIndex`（见 line 36–70），
+但 kernel 仍然重；说明 **`atIndex` 的 well-founded recursion 在 `decide +kernel`
+里本身就不是秒级**，不是 `quick` 独有的问题。
+
+**结论**：`endpoints` 必须彻底避免 kernel 求值：
+- 直接用 `params_a905_raw.json` 的 `topNode`/`threshold` 字面量，
+  用 `norm_num`/`rfl` 做纯算术不等式；或
+- 用已证 `Mesh.endpoints`（q=9/25/49）+ `node` 单调性做区间夹逼；
+- 不要再在 `decide +kernel` 里展开 `atIndex`。
+
+## `Q11FacD5` 拆分：未测到
+
+因为 `AlgebraFactor` 先失败，`Q11FacD5Init` / `Q11FacB0D5_2` 都未能开始编译。
+`AlgebraFactor` 修好后按原顺序测。
+
+## 日志
+- `next-steps/deepseek-opencode/logs/algebrafactor_pretruncate_2145.log`
+- `next-steps/deepseek-opencode/logs/bridge_atindex_2145.log`

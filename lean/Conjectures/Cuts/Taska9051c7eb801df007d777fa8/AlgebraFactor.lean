@@ -219,8 +219,8 @@ private theorem mod_intModEq (a m : ℕ) : ((Nat.mod a m : ℕ) : ℤ) ≡ (a : 
   refine ⟨(a / m : ℕ), ?_⟩
   have h := Nat.div_add_mod a m
   change m * (a / m) + Nat.mod a m = a at h
-  have hz : ((m * (a / m) + Nat.mod a m : ℕ) : ℤ) = (a : ℤ) := by exact_mod_cast h
-  push_cast at hz
+  have hz : (m : ℤ) * ((a / m : ℕ) : ℤ) + ((Nat.mod a m : ℕ) : ℤ) = (a : ℤ) := by
+    simpa only [Nat.cast_add, Nat.cast_mul] using congrArg (fun x : ℕ => (x : ℤ)) h
   linarith
 
 private theorem red_valid30 {q d c k : ℕ} {p1 p2 : Bool} {A : Table30 q p1 p2 d}
@@ -270,8 +270,9 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gv (sq := false)
         (fun h => Bool.noConfusion h) listFin
       rw [checked, packedOutputs2]
-      dsimp only
-      rw [if_neg (by decide), hcoll1, hcoll2, hrun, read_listFin _ r]
+      try dsimp only
+      simp only [hcoll1, hcoll2, hrun]
+      rw [read_listFin _ r]
       apply (FactorMixer.normalized_congr (period30_pos hq (a + b)) _).trans
       rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
       exact IntegerMixer.coordinate_congr _ _ (red_valid30 u (by omega)) (red_valid30 v (by omega))
@@ -282,8 +283,9 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gu (sq := true)
         (fun _ => rfl) listFin
       rw [checked, packedOutputs2]
-      dsimp only
-      rw [if_pos rfl, hcoll, hrun, read_listFin _ r]
+      try dsimp only
+      simp only [hcoll, hrun]
+      rw [read_listFin _ r]
       apply (FactorMixer.normalized_congr (period30_pos hq (a + b)) _).trans
       rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
       have hveq : FactorBasis.extend u.data = FactorBasis.extend v.data := hsq rfl
