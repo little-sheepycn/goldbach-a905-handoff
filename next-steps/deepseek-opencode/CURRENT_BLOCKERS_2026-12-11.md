@@ -776,3 +776,36 @@ error: Q11FacB0D5_2.lean:8:96: unsolved goals
 
 ## `BridgeAndCheck`
 仍是 **300 s 超时（exit 124）**，详见上一条；需要 profiler 定位其解析证明中的慢声明。
+
+---
+
+# 23:15 更新（`fix-packedoutputs2-shift-and-bc-squaring-chain-v2` 验证）
+
+## ✅ 通过
+- `AlgebraFactor` / `AlgebraAll`（23:01 生成 olean）
+- `Q11FacD5Init`：4.05 s / 1.0 GiB
+- `Q11FacB0D5_2`（单 box）：**34.85 s / 19.1 GiB**
+  ```
+  ✔ Built Q11FacB0D5_2 (30 s)
+  Elapsed: 0:34.85
+  Maximum resident: 20,068,268 KB ≈ 19.1 GiB
+  ```
+  （`TraceMachine.difference` 修复确实解决了原来的 max recursion / exponent 281M 问题，
+  但仍比 16 GiB 高约 20%，需要再压一点。）
+
+## ❌ `BridgeAndCheck`：单进程仍然超时
+
+```
+577 s : 20.7 GB RSS（仍未结束，无 olean）
+```
+- 已确认云端文件是 v2 版本（有 `exp_lb_chain` / `exp_taylor4`，0 个 `decide +kernel`）；
+- 但 8 步平方链仍未把 BC 压到秒级；仍有别的声明在跑 20 GB+ / 10 分钟。
+- 需要 `profiler` 定位（`set_option profiler true` 插在 import 后），
+  重点怀疑：`ideal_ge_*` / `exp_lb_chain` 的 `decide` 链、或 `low_of_cells2` 的证明。
+
+## 建议下一步
+1. `BridgeAndCheck`：profiler 逐声明；若 `ideal_ge_*` 是元凶，把 7 条常数换成
+   `params_a905_raw.json` 的 `topNode` 字面量，直接 `norm_num`/`rfl`（不再用 exp 链）。
+2. `Q11FacB0D5_2`：19.1 GiB 只差一点，优先试
+   - 把 `box2` 的输入 `layer1` 再按坐标 `d=5` 预截断（当前只用 `difference` 做模约简）；
+   - 或把 `Q11FacB0D5_2` 拆成 `_2a/_2b` 两个坐标（φ(5)=4 → 2+2）。
