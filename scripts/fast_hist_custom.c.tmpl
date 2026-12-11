@@ -1,0 +1,116 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <math.h>
+#include <omp.h>
+
+/* Custom-rate histogram builder: single modulus q, rate R, bins [BASE, CAP].
+   Constants are baked in by gen_hist_custom.py. */
+
+static const int WHEEL_P[13] = {2,3,5,7,11,13,17,19,23,29,31,37,41};
+
+typedef struct { uint64_t w[3]; } u192;
+
+static void mul_scale_down(const u192 *a, const u192 *b, u192 *out, int ceil_mode) {
+    unsigned __int128 prod[6] = {0};
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++)
+            prod[i+j] += (unsigned __int128)a->w[i] * b->w[j];
+    uint64_t limb[6];
+    unsigned __int128 carry = 0;
+    for (int k = 0; k < 6; k++) {
+        unsigned __int128 s = prod[k] + carry;
+        limb[k] = (uint64_t)s;
+        carry = s >> 64;
+    }
+    int rem = (limb[0] != 0) || (limb[1] != 0) || ((limb[2] & 0xFFFFFFFFULL) != 0);
+    out->w[0] = (limb[2] >> 32) | (limb[3] << 32);
+    out->w[1] = (limb[3] >> 32) | (limb[4] << 32);
+    out->w[2] = (limb[4] >> 32) | (limb[5] << 32);
+    if (ceil_mode && rem) {
+        if (++out->w[0] == 0) { if (++out->w[1] == 0) out->w[2]++; }
+    }
+}
+
+static uint64_t exact_edge_e(int R, int j) {
+    (void)R;
+    u192 lo_s = (u192){{SEED_LO0, SEED_LO1, SEED_LO2}};
+    u192 hi_s = (u192){{SEED_HI0, SEED_HI1, SEED_HI2}};
+    u192 rlo = {{0, 0, 1ULL << 32}};
+    u192 blo = lo_s;
+    int n = j;
+    while (n > 0) {
+        if (n & 1) { u192 t; mul_scale_down(&rlo, &blo, &t, 0); rlo = t; }
+        u192 t2; mul_scale_down(&blo, &blo, &t2, 0); blo = t2;
+        n >>= 1;
+    }
+    (void)hi_s;
+    int rem = (rlo.w[0] != 0) || (rlo.w[1] != 0) || ((rlo.w[2] & 0xFFFFFFFFULL) != 0);
+    uint64_t up = (rlo.w[2] >> 32) + (rem ? 1 : 0);
+    uint64_t e = up - 1;
+    if (e > 1000000000ULL) e = 1000000000ULL;
+    return e;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2) { fprintf(stderr, "usage: %s out_dir\n", argv[0]); return 1; }
+    const char *out_dir = argv[1];
+    const int R = RATE;
+    const int BASE = BASEBIN;
+    const int CAP = CAPBIN;
+    const int Q = QQ;
+    int len = CAP - BASE + 2;
+    uint32_t *E = (uint32_t *)malloc((size_t)len * sizeof(uint32_t));
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < len; i++) {
+        int j = BASE + i;
+        long double x = expl((long double)j / (long double)R);
+        long double fl = floorl(x);
+        uint64_t e;
+        if (x - fl > 1e-7L && fl + 1.0L - x > 1e-7L) {
+            e = (uint64_t)ceill(x) - 1;
+            if (e > 1000000000ULL) e = 1000000000ULL;
+        } else {
+            e = exact_edge_e(R, j);
+        }
+        E[i] = (uint32_t)e;
+    }
+    for (int k = 0; k < len; k += len/5 + 1) {
+        uint64_t ex = exact_edge_e(R, BASE+k);
+        if (E[k] != ex) { fprintf(stderr, "EDGE MISMATCH i=%d got %u exp %lu\n", k, E[k], ex); return 2; }
+    }
+    const uint32_t MAXN = 1000000000U;
+    const size_t NBYTES = ((MAXN/2) + 8) / 8;
+    uint8_t *sieve = (uint8_t *)calloc(NBYTES, 1);
+    sieve[0] |= 1;
+    for (int pidx = 1; pidx < 13; pidx++) {
+        uint32_t p = (uint32_t)WHEEL_P[pidx];
+        for (uint32_t m = p; m <= MAXN; m += 2*p) {
+            uint32_t idx = m >> 1;
+            sieve[idx >> 3] |= (uint8_t)(1U << (idx & 7));
+        }
+    }
+    int base_len = CAP - BASE + 1;
+    uint8_t *H = (uint8_t *)calloc((size_t)Q * (size_t)base_len, 1);
+    #pragma omp parallel for schedule(dynamic, 65536)
+    for (int i = 0; i < base_len; i++) {
+        uint32_t lo = E[i] + 1, hi = E[i+1];
+        if (lo > hi) continue;
+        if ((lo & 1) == 0) lo++;
+        for (uint32_t m = lo; m <= hi; m += 2) {
+            uint32_t idx = m >> 1;
+            if (!(sieve[idx >> 3] & (1U << (idx & 7)))) {
+                int r = (int)(m % (uint32_t)Q);
+                H[(size_t)r * base_len + i]++;
+            }
+        }
+    }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/hist1_q%d_R%d.bin", out_dir, Q, R);
+    FILE *fp = fopen(path, "wb");
+    fwrite(H, 1, (size_t)Q * (size_t)base_len, fp);
+    fclose(fp);
+    printf("Saved %s (q=%d, R=%d, base=%d, cap=%d, len=%d)\n", path, Q, R, BASE, CAP, base_len);
+    return 0;
+}
