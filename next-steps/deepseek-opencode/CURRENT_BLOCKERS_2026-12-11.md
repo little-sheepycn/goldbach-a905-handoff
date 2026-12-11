@@ -940,3 +940,49 @@ in the target expression
 ## 已确认同步
 - `data/knots_a905.json`、`scripts/compute_knots_a905.py`、`scripts/fast_hist1.c` 已按补丁更新；
 - 新 IP 已写入 `/tmp/a905_ip.txt`，实例正在运行。
+
+---
+
+# 02:00 里程碑：`Checks19` 通过，q=11 主定理闭环
+
+## ✅ 编译与公理检查
+
+```
+✔ Built Checks19 (76 s)
+Elapsed: 1:54.45
+Maximum resident: 23,220,252 KB ≈ 22.1 GiB
+Checks19 EXIT 0
+```
+
+```lean
+#print axioms SmallModAP.Q11Checks.q11_3361
+-- depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+**q = 11 的 3361 主定理已全链路通过，无 sorry / 额外公理。**
+
+## 本轮 AlgebraFactor 修补（本地）
+
+补丁 `336d173` 之后还剩两处机械问题，已本地修好：
+1. `hprod_eq` 的 `if sq then` 与目标里的 `if sq = true then` 形式不一致；
+   统一成 `if sq = true then`。
+2. `rw [hprod_eq, ...]` 改为 `rw [hprod_eq]` + `simp only [polyEvalNat_eq, ...]`，
+   避免 `0 * n` 模式未命中。
+
+## Q11Fac 内存实测
+
+| 模块 | 时间 | 峰值 |
+|---|---:|---:|
+| Q11FacB0D5_2 | 59.7 s | 17.4 GB |
+| Q11FacB1D5_2 | 32.5 s | 15.7 GB |
+| Q11FacB0D5_3 | 27.5 s | 20.7 GB |
+| Q11FacB1D5_3 | 28.0 s | 16.9 GB |
+| Checks19 | 114 s | 23.2 GB |
+
+- 逐样本 Toom-Cook 把 D5 从 46 GB 降到了 15–21 GB；
+- 但 `B0D5_2` / `B0D5_3` / `Checks19` 仍高于 16 GiB 红线；
+- 下一步优先把 `B0D5_2`、`B0D5_3` 再按样本/坐标拆（或降低 `Checks19` 的
+  `lower/upper` 缓存峰值），目标全部 ≤16 GiB。
+
+## 结论
+q=11 的数学闭环已完成；剩余是 **CI 内存预算** 的工程问题，不是证明问题。
