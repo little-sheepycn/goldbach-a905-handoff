@@ -328,3 +328,42 @@ but is expected to have type
 ## 日志
 
 - `next-steps/deepseek-opencode/logs/algebra_trace_1950.log`（待生成）
+
+---
+
+# 19:55 更新：`BridgeAndCheck` 的 `node_eq_ref` **仍有 kernel 递归**
+
+`fix-at-bc2.patch` 的 `node_eq_ref` 只是把 `rfl` 包进 `h1`，kernel 仍在**整个定理**
+（9 个分支）上展开 `refMod` match：
+
+```lean
+theorem node_eq_ref {q i : ℕ} (hm : Good q) :
+    node q i = PrimePowerAP.Mesh.node (refMod q) i := by
+  have h1 (r : ℕ) (hr : refMod q = r) (hn : node q i = PrimePowerAP.Mesh.node r i) :
+      node q i = PrimePowerAP.Mesh.node (refMod q) i := by rw [hr]; exact hn
+  rcases hm with rfl | ... | rfl
+  · exact h1 9 rfl rfl
+  ...
+```
+日志：
+```
+error: BridgeAndCheck.lean:13:8: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+```
+**按红线不要用 maxRecDepth。** 建议把 9 个分支拆成 9 条**顶层引理**（q 为字面量），
+让 kernel 每条只检查一个 `node`/`refMod` 分支：
+```lean
+theorem node_eq_ref11 (i : ℕ) : node 11 i = PrimePowerAP.Mesh.node 9 i := rfl
+theorem node_eq_ref13 (i : ℕ) : node 13 i = PrimePowerAP.Mesh.node 9 i := rfl
+...
+theorem node_eq_ref {q i : ℕ} (hm : Good q) :
+    node q i = PrimePowerAP.Mesh.node (refMod q) i := by
+  rcases hm with rfl | ... | rfl
+  · exact node_eq_ref11 i
+  ...
+```
+若顶层 `rfl` 仍触发递归，则把 `endpoints` 里对 `node_eq_ref` 的 `simp only`
+改为每个分支直接 `rcases hm ... <;> decide +kernel`，完全取消这个全局引理。
+
+## 当前 `AlgebraTrace` 状态（同上一条）
+
+`576/584` 的 `entry30` vs `coeff30`、`663/670` 的 `entry30 (s2 q)` vs `entry30 2`。

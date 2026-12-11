@@ -1,0 +1,11 @@
+✖ [19958/19959] Building Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck (171s)
+trace: .> LEAN_PATH=/data/goldbach-work/lean/.lake/packages/Cli/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/batteries/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/Qq/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/aesop/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/proofwidgets/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/importGraph/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/plausible/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/mathlib/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/build/lib/lean /data/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /data/goldbach-work/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean -o /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.olean -i /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.ilean -c /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.c --setup /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.setup.json --json
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:13:8: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:326:96: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:327:96: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:326:92: Unused tactic linter: `<;>` can be removed.
+
