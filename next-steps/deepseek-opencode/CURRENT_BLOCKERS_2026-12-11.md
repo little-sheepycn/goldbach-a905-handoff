@@ -809,3 +809,29 @@ error: Q11FacB0D5_2.lean:8:96: unsolved goals
 2. `Q11FacB0D5_2`：19.1 GiB 只差一点，优先试
    - 把 `box2` 的输入 `layer1` 再按坐标 `d=5` 预截断（当前只用 `difference` 做模约简）；
    - 或把 `Q11FacB0D5_2` 拆成 `_2a/_2b` 两个坐标（φ(5)=4 → 2+2）。
+
+---
+
+# 00:05 更新（Bridge 4 模块拆分验证）
+
+## 现象：4 个模块都恰好 180 s 超时，但 RSS 只有 ~1 GB
+
+```
+BridgeEndpoints: 3:00.02, 1.08 GB
+BridgeNode:     3:00.02, 1.06 GB
+BridgePages:    3:00.03, 1.08 GB
+BridgeAndCheck: 3:00.02, 1.05 GB
+```
+
+这不是 Bridge 模块本身重，而是 **`lake` 在重编依赖**：
+`lake build ...BridgeEndpoints -v` 显示正在 `Ran Task0ad.../CellCheck:irArts`
+（之前的多次 `kill -9 lean` 留下了不完整/时间戳错乱的 olean，触发依赖重编）。
+因此 4 个 180 s 超时是依赖重建，不是 Bridge 逻辑卡死。
+
+**处理**：已启动一次**不带 timeout**的完整串行构建
+（`BridgeEndpoints → BridgeNode → BridgePages → BridgeAndCheck`），
+让依赖一次性重建完；完成后再看真实的单模块耗时/RSS。
+
+## 结论待定
+在依赖重编完成之前，不能判定 Bridge 拆分是否成功；
+当前只是确认“180 s 超时”不是模块本身的证据。
