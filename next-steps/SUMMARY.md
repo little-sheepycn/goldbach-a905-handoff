@@ -87,3 +87,18 @@
   - 将 `BridgeAndCheck.lean`（2 处）与 `Checks19.lean`（1 处）的 `SmallModAP.AnalyticHigh.GRHHyp` 统一修正为 `Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp`。
   - `SharedPins.pinsOf` 改用 `pins_mono` + `by decide`（外加 `set_option maxRecDepth 32768 in`），消除 `dsimp only [refMod, cellCount]` 递归超限。
 - **下一步**：应用补丁后云端依次编译 `AlgebraTrace → AlgebraAll → BridgeAndCheck → Q11BaseFac → Checks19`，冲击首个闭环里程碑 `Q11Checks.q11_3361`。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`6fb1c17`）
+
+1. **结构性修复 `BridgeAndCheck.lean` 的 `(kernel) deep recursion`（零 `maxRecDepth`）**：
+   - `node_eq_ref` 原先 `rfl` 左右两侧分别为 `Mesh.node 9 i` 与 `Mesh.node (refMod 11) i`，因参数未先归约导致 kernel 走 `lazy_delta_reduction` 展开 `Mesh.node` 触发深递归；改为先 `rw [hr : refMod q = r]` 再 `rfl` 命中 `Mesh.node r i = Mesh.node r i` 语法快路径。
+   - 顺手清理 `BridgeAndCheck.lean` 仅剩的 2 条 linter 警告（`letI` → `let`，`field_simp <;> ring` → `field_simp`）。
+2. **修复 `AlgebraTrace.lean` 第 520–526 行 `indicator30`**：
+   - 原 `simp only [hterm]` 先把 `index t = index t` 化成 `True`，导致带 `index t = index t` 的 `hterm` 根本未匹配；现改为 `unfold paritySum; dsimp only; simp only [eq_self, and_true, hterm]` 并将 `hterm` 条件简化为 `tagOf p1 p2 (divisor t / 4) = divisor t`。
+   - 同时替换弃用的 `if_pos`/`if_neg` 警告为 `ite_true`/`ite_false`。
+3. **全库 21 个 Lean 文件整体体检通过**：
+   - 文件数 `21 / 64`，总大小 `1.08 MiB / 8.00 MiB`。
+   - 零 `sorry / admit / axiom / native_decide / unsafe`，零 `Task4965` 残留或错误 `GRHHyp` 引用。
+   - 记注未被引用的本地模块：`RegistersExt.lean`（363.6 KiB，暂留待 C 线 `q = 3` 确认是否需要超过 `9.5e12` 的寄存器表）与 `MeshRate.lean`（1.7 KiB，后续总装前可确认清理）。

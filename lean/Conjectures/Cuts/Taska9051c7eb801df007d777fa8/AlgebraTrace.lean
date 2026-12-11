@@ -509,7 +509,7 @@ private theorem indicator30 {s1 s2 s3 t : ℕ}
       set p2t := decide (Nat.mod (divisor t) 2 = 1)
       have htag : divisor t = tagOf p1t p2t (divisor t / 4) := tag_decomp (divisor t)
       have hterm : ∀ p1 p2 : Bool,
-          (if tagOf p1 p2 (divisor t / 4) = divisor t ∧ index t = index t then weight t else 0) * x (tagOf p1 p2 (divisor t / 4)) (index t) =
+          (if tagOf p1 p2 (divisor t / 4) = divisor t then weight t else 0) * x (tagOf p1 p2 (divisor t / 4)) (index t) =
           if p1 = p1t ∧ p2 = p2t then weight t * x (divisor t) (index t) else 0 := by
         intro p1 p2
         by_cases h : p1 = p1t ∧ p2 = p2t
@@ -517,8 +517,9 @@ private theorem indicator30 {s1 s2 s3 t : ℕ}
         · have hne : tagOf p1 p2 (divisor t / 4) ≠ divisor t := by
             intro heq; rw [htag] at heq; obtain ⟨h1, h2, _⟩ := tagOf_inj heq; exact h ⟨h1, h2⟩
           simp [h, hne]
-      simp only [hterm]
       unfold paritySum
+      dsimp only
+      simp only [eq_self, and_true, hterm]
       rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2
       · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> by_cases hs2 : s2 = 2 <;> simp [hs1, hs2]
       · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> cases p2t <;> simp [hs1]
@@ -567,21 +568,21 @@ theorem combined30_eq {s1 s2 s3 c : ℕ} (hs : ShapeAllowed s1 s2 s3) (hc : c < 
   dsimp only at h
   unfold paritySum
   by_cases h1 : s1 = 2 <;> by_cases h2 : s2 = 2
-  · simp only [if_pos h1, if_pos h2]
+  · simp only [h1, h2, ite_true, ite_false]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h01 := h false true (Or.inl rfl) (Or.inr h2)
     have h10 := h true false (Or.inr h1) (Or.inl rfl)
     have h11 := h true true (Or.inr h1) (Or.inr h2)
     simp only [Nat.cast_mul]; rw [← h00, ← h01, ← h10, ← h11]; ring
-  · simp only [if_pos h1, if_neg h2]
+  · simp only [h1, h2, ite_true, ite_false]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h10 := h true false (Or.inr h1) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00, ← h10]; ring
-  · simp only [if_neg h1, if_pos h2]
+  · simp only [h1, h2, ite_true, ite_false]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h01 := h false true (Or.inl rfl) (Or.inr h2)
     simp only [Nat.cast_mul]; rw [← h00, ← h01]; ring
-  · simp only [if_neg h1, if_neg h2]
+  · simp only [h1, h2, ite_true, ite_false]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00]; ring
 
@@ -657,17 +658,17 @@ theorem output30_eq {q k c : ℕ} (hq : SmallModAP.Good q) (hc : c < Group30.siz
       exact hf ▸ h1
     unfold paritySum
     by_cases h1 : s1 q = 2 <;> by_cases h2 : s2 q = 2
-    · simp only [if_pos h1, if_pos h2]
+    · simp only [h1, h2, ite_true, ite_false]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact ((htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))).add
         ((htr true false (Or.inr h1) (Or.inl rfl)).add (htr true true (Or.inr h1) (Or.inr h2)))
-    · simp only [if_pos h1, if_neg h2]
+    · simp only [h1, h2, ite_true, ite_false]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr true false (Or.inr h1) (Or.inl rfl))
-    · simp only [if_neg h1, if_pos h2]
+    · simp only [h1, h2, ite_true, ite_false]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))
-    · simp only [if_neg h1, if_neg h2]
+    · simp only [h1, h2, ite_true, ite_false]
       exact htr false false (Or.inl rfl) (Or.inl rfl)
   have hdiag : (∑ d ∈ (s3 q).divisors, ∑ b' ∈ range (Group30.size q),
       paritySum (s1 q) (fun p1 => paritySum (s2 q) (fun p2 => entry30 (s2 q) (s3 q) p1 p2 d c b')) *

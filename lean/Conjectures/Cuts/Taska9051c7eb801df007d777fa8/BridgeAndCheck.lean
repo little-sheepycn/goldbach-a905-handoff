@@ -12,7 +12,19 @@ namespace SmallModAP
 
 theorem node_eq_ref {q i : ℕ} (hm : Good q) :
     node q i = PrimePowerAP.Mesh.node (refMod q) i := by
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  have h1 (r : ℕ) (hr : refMod q = r) (hn : node q i = PrimePowerAP.Mesh.node r i) :
+      node q i = PrimePowerAP.Mesh.node (refMod q) i := by
+    rw [hr]; exact hn
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h1 9 rfl rfl
+  · exact h1 9 rfl rfl
+  · exact h1 9 rfl rfl
+  · exact h1 25 rfl rfl
+  · exact h1 25 rfl rfl
+  · exact h1 25 rfl rfl
+  · exact h1 49 rfl rfl
+  · exact h1 49 rfl rfl
+  · exact h1 49 rfl rfl
 
 theorem endpoints {q : ℕ} (hm : Good q) :
     node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧
@@ -37,7 +49,7 @@ open Finset PrimePowerAP PrimePowerAP.LogShort PrimePowerAP.WheelCertificate Pri
 open scoped ArithmeticFunction.Moebius
 
 private theorem inverse (q d : ℕ) (hq : 0 < q) (hc : d.Coprime q) : Invertible q d := by
-  letI : NeZero q := ⟨hq.ne'⟩
+  let : NeZero q := ⟨hq.ne'⟩
   intro a ha
   let u := (ZMod.unitOfCoprime d hc)⁻¹ * ZMod.unitOfCoprime a.val ha
   refine ⟨⟨(u : ZMod q).val, ZMod.val_lt _⟩, ZMod.val_coe_unit_coprime u, ?_⟩
@@ -253,7 +265,7 @@ theorem sound2 {q a x : ℕ} (hm : SmallModAP.Good q) (ha : a < q)
     rw [rden, hfac]
     unfold Rank.rho
     push_cast
-    field_simp <;> ring
+    field_simp
   have upperLog : ((R : ℕ) : ℝ) * Real.log x ≤ (logBin R x : ℝ) + 1 := by
     rw [mul_comm]
     exact ((lt_div_iff₀ hr).1 hlog.2).le
