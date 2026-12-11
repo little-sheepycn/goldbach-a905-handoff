@@ -1,7 +1,8 @@
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedPins
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedScalars
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11BaseFac
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11Base
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11Fac
 
 namespace SmallModAP.Q11Family
 open SmallModAP.Group30 SmallModAP.ScalarLayers30 SmallModAP.ClassProduct30

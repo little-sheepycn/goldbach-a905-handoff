@@ -1,4 +1,4 @@
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
+import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.FiniteBridge
 
 namespace SmallModAP.SharedPins
 open PrimePowerAP PrimePowerAP.Edges PrimePowerAP.Mesh PrimePowerAP.TileEdges

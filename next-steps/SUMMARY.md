@@ -135,3 +135,14 @@
 - 结合 `head -n 45` 快验定位：`BridgeAndCheck.lean` 的 352 s+ / 29.9 GB 卡死根因在 `endpoints` 第 39 行——`simp only [node_eq_ref hm, PrimePowerAP.Mesh.node, ← PrimePowerAP.TileEdges.quick_eq]` 中 `← quick_eq` 静默未命中，导致 `decide +kernel` 退化为线性求值 `atIndex`（1,565 万步）。
 - **修复 `BridgeAndCheck.lean`**：新增 `node_eq_fast`（用严格 `rw [h, ← posNode_eq, ← FastEnd.value_eq]` 强制切到 O(1) 查表的 `FastEnd.value`），并将 `endpoints` 拆成 9 条独立顶层引理 `endpoints11..41` 再由 `rcases hm` 分发（零 `maxRecDepth`）。
 - **同步避坑清单**：在 `ROADMAP_TO_SUBMIT.md` 补充坑 10（加速重写一律用 `rw` 而非静默 `simp only`）。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`c950b8f`）
+
+1. **彻底剥离 `SharedPins` 逻辑出 `BridgeAndCheck.lean` 并切换 `endpoints` 至 `TileEdges.quick`**：
+   - 将 `separated2`（含 4 路 `decide +kernel` 并拆为 `sep_base9/25/27/49`）、`exact_facts2`、`pins_of_tiles`、`pins_extend`、`pins_mono` 整体迁至 `SharedPins.lean`；`BridgeAndCheck.lean` 仅保留纯桥接逻辑，零 `SharedPins` 依赖。
+   - `SharedPins19A/19B/18/17.lean` 改为直接 import `Task0ad539d...FiniteBridge`，彻底与 `BridgeAndCheck.lean` 并行编译。
+   - `BridgeAndCheck.endpoints11..41` 中的 `node_eq_fast` 从 `FastEnd.value` 改回已验证为 `O(log j)` 秒级的 `PrimePowerAP.TileEdges.quick`（`rw [h, ← posNode_eq, endAt]`），规避 `FastEnd.value` 展开 `GridTree` 的内存风险。
+2. **拆分 `Q11BaseFac.lean` → `Q11Base.lean` + `Q11Fac.lean`（同步更新 `Checks19.lean`）**：
+   - 避免单文件累积 34 个 `conv => rhs; whnf` 导致 64.7 GB RSS，先拆为 `Q11Base.lean`（10 个 `c1Word`）与 `Q11Fac.lean`（24 个 `box`），便于云端分别串行测出无污染峰值，再决定是否按 `D1/D5` 进一步切分或优化 `whnf`。
