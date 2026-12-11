@@ -1446,6 +1446,6 @@ theorem q11_3361 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp) {a n : 
     |(∑ k ∈ (Finset.range (n + 1)).filter (fun k => Nat.mod k 11 = Nat.mod a 11),
       ArithmeticFunction.vonMangoldt k) - (n : ℝ) / Nat.totient 11| ≤
       (n : ℝ) / (3361 * Real.log (n : ℝ)) :=
-  of_checks_single hGRH (by decide) ha hc hn (finite_checks a ha hc)
+  of_checks_single hGRH (by decide) (SmallModAP.SharedPins.pinsOf (by decide)) ha hc hn (finite_checks a ha hc)
 
 end SmallModAP.Q11Checks

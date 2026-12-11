@@ -236,11 +236,13 @@ noncomputable def packedOutputs2 {q d a b : ℕ} {p1 p2 : Bool}
     (u : Layer30 (table30 hq p1 p2 hp1 hp2 hd) a) (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b)
     (sq : Bool) : List ℕ :=
   let M := period30 q (a + b)
-  IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend u.data i) M) (fun us =>
-    if sq then
+  match sq with
+  | true =>
+    IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend u.data i) M) (fun us =>
       FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (a + b)) true
-        (IntegerMachine.read us) (IntegerMachine.read us) listFin
-    else
+        (IntegerMachine.read us) (IntegerMachine.read us) listFin) d.totient []
+  | false =>
+    IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend u.data i) M) (fun us =>
       IntegerMachine.collect (fun i => Nat.mod (FactorBasis.extend v.data i) M) (fun vs =>
         FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (a + b)) false
           (IntegerMachine.read us) (IntegerMachine.read vs) listFin) d.totient []) d.totient []
@@ -266,26 +268,20 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
       have hcoll2 := collect_read (f := fun i => Nat.mod (FactorBasis.extend v.data i) (period30 q (a + b))) (h := d.totient)
         (next := fun fv => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (a + b)) false
           gu fv listFin)
-      try dsimp only at hcoll1 hcoll2
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gv (sq := false)
         (fun h => Bool.noConfusion h) listFin
-      rw [checked, packedOutputs2]
-      try dsimp only
-      simp only [hcoll1, hcoll2, hrun]
-      rw [read_listFin _ r]
+      have hval := checked.trans (hcoll1.trans (hcoll2.trans hrun))
+      rw [hval, read_listFin _ r]
       apply (FactorMixer.normalized_congr (period30_pos hq (a + b)) _).trans
       rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
       exact IntegerMixer.coordinate_congr _ _ (red_valid30 u (by omega)) (red_valid30 v (by omega))
     · have hcoll := collect_read (f := fun i => Nat.mod (FactorBasis.extend u.data i) (period30 q (a + b))) (h := d.totient)
         (next := fun fu => FactorMachine.run (IntegerMachineProof.erase M) (Group30.size q) (bits30 q (a + b)) true
           fu fu listFin)
-      try dsimp only at hcoll
       have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b)) gu gu (sq := true)
         (fun _ => rfl) listFin
-      rw [checked, packedOutputs2]
-      try dsimp only
-      simp only [hcoll, hrun]
-      rw [read_listFin _ r]
+      have hval := checked.trans (hcoll.trans hrun)
+      rw [hval, read_listFin _ r]
       apply (FactorMixer.normalized_congr (period30_pos hq (a + b)) _).trans
       rw [← eval30_add hq A r.isLt a b, planOf_H hq hd]
       have hveq : FactorBasis.extend u.data = FactorBasis.extend v.data := hsq rfl

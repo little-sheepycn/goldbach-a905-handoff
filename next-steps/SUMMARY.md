@@ -174,3 +174,18 @@
    - **`AlgebraFactor.lean` `packedOutputs2`/`fromPacked2` 输入预截断**：在进入 `FactorMachine.run` 乘法前，用 `IntegerMachine.collect` 对输入逐项强制 `Nat.mod _ (period30 q (a + b))` 截断（`box2..box7` 输入位宽立减 17%–80%，大幅降低 GMP FFT 峰值内存与时间）。
    - **精细拆分 `Q11FacD5`**：保留已达标的 `Q11FacD1`（14.0 GB ✅），新增 `Q11FacD5Init`（仅做 `layer1` 加法，零乘法）以及 `Q11FacB{0,1}D5_{2,3,4,5,67}`（单文件单重 box，同步更新 `Checks19.lean`），当前总文件数 **38 / 64**（约 1.2 MiB / 8 MiB）。
 3. **修正 `ROADMAP_TO_SUBMIT.md` 中 `profiler` 命令**：用 `awk 'NR==11{print "set_option profiler true"}1'` 将 `set_option` 插在 `import` 之后，避免 Lean 4 报语法位置错误。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`1fa4ee1`）
+
+1. **彻底根除 `BridgeAndCheck.lean` 与 `SharedPins.lean` 的 30 GB `decide +kernel`（零 `decide +kernel`）**：
+   - `BridgeAndCheck.lean`：删除全部 10 条 `atIndex` 的 `decide +kernel`（`node0_le_*` / `top_ok_*`）与 `endpoints`；改用纯解析证明：
+     - `node_zero_le` 直接复用 `PrimePowerAP.Mesh.endpoints (refGood hm)`（零计算）；
+     - `threshold_le_node_top` 通过 `pins` 将 `node q (cellCount q)` 转为 `PrimePowerAP.TileEdges.ideal`，再用 `Real.sum_le_exp_of_nonneg`（8 项 Taylor）+ `pow_le_pow_left₀`（64 次幂）+ `Real.exp_nat_mul` 纯 `norm_num` 证得 `threshold q ≤ ideal`（全部 9 模数均毫秒级、零 `atIndex` 展开）；
+     - `low_of_cells2` / `of_checks_single` / `of_checks2` 接入 `pins` 参数，同步更新 `Checks19.lean` 传入 `SmallModAP.SharedPins.pinsOf (by decide)`。
+   - `SharedPins.lean`：删除 `sep_base9/25/27/49` 的 4 处 `decide +kernel`，改用 `R ≤ 2^20 ∧ 20 * R ≤ startBin r`（`by decide`）+ `Real.add_one_le_exp 1` + `Real.exp_nat_mul` 毫秒级证得 `lb`。
+2. **修复 `AlgebraFactor.lean` 的 `packedOutputs2` / `fromPacked2`**：
+   - 将 `packedOutputs2` 中的 `if sq` 从内层 lambda 提升到顶层 `match sq with | true => ... | false => ...`；
+   - `fromPacked2` 改用 `checked.trans (hcoll1.trans (hcoll2.trans hrun))` / `checked.trans (hcoll.trans hrun)` 走 kernel 定义等价拼接，避免 `rw`/`simp` 对 binder 名称和内层 `ite` 匹配失败。
+3. **验证顺序**：`AlgebraFactor → AlgebraAll → SharedPins → BridgeAndCheck → Q11FacD5Init → Q11FacB0D5_2 → Checks19`（均为单文件 < 16 GiB 目标）。

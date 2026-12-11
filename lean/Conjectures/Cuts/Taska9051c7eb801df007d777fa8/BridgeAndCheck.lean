@@ -33,124 +33,118 @@ theorem node_eq_ref {q i : ℕ} (hm : Good q) :
   · rw [show refMod 37 = 49 by decide]; exact node_eq_ref37 i
   · rw [show refMod 41 = 49 by decide]; exact node_eq_ref41 i
 
-private theorem node_eq_atIndex {q r i : ℕ} (h : node q i = PrimePowerAP.Mesh.node r i) :
-    node q i = PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed r) (PrimePowerAP.Mesh.nodeBin r i)).1 := by
-  simpa [PrimePowerAP.Mesh.node] using h
+theorem node_zero_le {q : ℕ} (hm : Good q) : node q 0 ≤ 1000000000000 := by
+  rw [node_eq_ref hm]
+  exact (PrimePowerAP.Mesh.endpoints (refGood hm)).1
 
-private theorem node0_le_9 :
-    PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 0)).1 ≤ 1000000000000 := by
-  decide +kernel
+private theorem exp_lb_of_rat (j R thr : ℕ) (s : ℝ)
+    (hs0 : 0 ≤ s)
+    (htaylor : s ≤ ∑ k ∈ Finset.range 8, ((j : ℝ) / (64 * (R : ℝ))) ^ k / (k.factorial : ℝ))
+    (hpow : (thr : ℝ) ≤ s ^ 64) :
+    (thr : ℝ) ≤ Real.exp ((j : ℝ) / (R : ℝ)) := by
+  have hx : 0 ≤ (j : ℝ) / (64 * (R : ℝ)) := by positivity
+  have h1 : s ≤ Real.exp ((j : ℝ) / (64 * (R : ℝ))) :=
+    htaylor.trans (Real.sum_le_exp_of_nonneg hx 8)
+  have h2 : s ^ 64 ≤ Real.exp ((j : ℝ) / (R : ℝ)) := by
+    have hmul : ((64 : ℕ) : ℝ) * ((j : ℝ) / (64 * (R : ℝ))) = (j : ℝ) / (R : ℝ) := by
+      push_cast
+      rw [← mul_div_assoc, mul_div_mul_left _ _ (by norm_num : (64 : ℝ) ≠ 0)]
+    calc s ^ 64
+      _ ≤ (Real.exp ((j : ℝ) / (64 * (R : ℝ)))) ^ 64 := pow_le_pow_left₀ hs0 h1 64
+      _ = Real.exp (((64 : ℕ) : ℝ) * ((j : ℝ) / (64 * (R : ℝ)))) := (Real.exp_nat_mul _ 64).symm
+      _ = Real.exp ((j : ℝ) / (R : ℝ)) := by rw [hmul]
+  exact hpow.trans h2
 
-private theorem node0_le_25 :
-    PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 0)).1 ≤ 1000000000000 := by
-  decide +kernel
+private theorem ideal_ge_11 :
+    ((9290000000000 : ℕ) : ℝ) ≤ Real.exp (((15655252 : ℕ) : ℝ) / ((524288 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 15655252 524288 9290000000000 (199313 / 125000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem node0_le_49 :
-    PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 0)).1 ≤ 1000000000000 := by
-  decide +kernel
+private theorem ideal_ge_17 :
+    ((9310000000000 : ℕ) : ℝ) ≤ Real.exp (((15656532 : ℕ) : ℝ) / ((524288 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 15656532 524288 9310000000000 (318913 / 200000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_11 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 292160)).1
-    9290000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem ideal_ge_19 :
+    ((9320000000000 : ℕ) : ℝ) ≤ Real.exp (((7828522 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 7828522 262144 9320000000000 (1594589 / 1000000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_17 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 292480)).1
-    9310000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem ideal_ge_23 :
+    ((9340000000000 : ℕ) : ℝ) ≤ Real.exp (((7829034 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 7829034 262144 9340000000000 (797319 / 500000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_19 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146304)).1
-    9320000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem ideal_ge_29 :
+    ((9350000000000 : ℕ) : ℝ) ≤ Real.exp (((7829546 : ℕ) : ℝ) / ((262144 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 7829546 262144 9350000000000 (797343 / 500000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_23 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146432)).1
-    9340000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem ideal_ge_31 :
+    ((9350000000000 : ℕ) : ℝ) ≤ Real.exp (((3914773 : ℕ) : ℝ) / ((131072 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 3914773 131072 9350000000000 (797343 / 500000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_29 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146560)).1
-    9350000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem ideal_ge_37 :
+    ((9360000000000 : ℕ) : ℝ) ≤ Real.exp (((3915029 : ℕ) : ℝ) / ((131072 : ℕ) : ℝ)) :=
+  exp_lb_of_rat 3915029 131072 9360000000000 (318947 / 200000) (by norm_num)
+    (by norm_num [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) (by norm_num)
 
-private theorem top_ok_31 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 73280)).1
-    9350000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
+private theorem threshold_le_ideal {q : ℕ} (hm : Good q) :
+    threshold q ≤ PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))
+      (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q)) := by
+  have hr : (threshold q : ℝ) ≤
+      Real.exp ((PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q) : ℝ) /
+        ((PrimePowerAP.Mesh.rate (refMod q) : ℕ) : ℝ)) := by
+    rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 11) (cellCount 11) = 15655252 ∧
+          (PrimePowerAP.Mesh.rate (refMod 11) : ℕ) = 524288 ∧ threshold 11 = 9290000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_11
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 13) (cellCount 13) = 15655252 ∧
+          (PrimePowerAP.Mesh.rate (refMod 13) : ℕ) = 524288 ∧ threshold 13 = 9290000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_11
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 17) (cellCount 17) = 15656532 ∧
+          (PrimePowerAP.Mesh.rate (refMod 17) : ℕ) = 524288 ∧ threshold 17 = 9310000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_17
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 19) (cellCount 19) = 7828522 ∧
+          (PrimePowerAP.Mesh.rate (refMod 19) : ℕ) = 262144 ∧ threshold 19 = 9320000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_19
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 23) (cellCount 23) = 7829034 ∧
+          (PrimePowerAP.Mesh.rate (refMod 23) : ℕ) = 262144 ∧ threshold 23 = 9340000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_23
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 29) (cellCount 29) = 7829546 ∧
+          (PrimePowerAP.Mesh.rate (refMod 29) : ℕ) = 262144 ∧ threshold 29 = 9350000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_29
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 31) (cellCount 31) = 3914773 ∧
+          (PrimePowerAP.Mesh.rate (refMod 31) : ℕ) = 131072 ∧ threshold 31 = 9350000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_31
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 37) (cellCount 37) = 3915029 ∧
+          (PrimePowerAP.Mesh.rate (refMod 37) : ℕ) = 131072 ∧ threshold 37 = 9360000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_37
+    · have h : PrimePowerAP.Mesh.nodeBin (refMod 41) (cellCount 41) = 3914773 ∧
+          (PrimePowerAP.Mesh.rate (refMod 41) : ℕ) = 131072 ∧ threshold 41 = 9350000000000 := by decide
+      rw [h.1, h.2.1, h.2.2]; exact ideal_ge_31
+  exact_mod_cast hr.trans (Nat.le_ceil _)
 
-private theorem top_ok_37 :
-    let x := PrimePowerAP.Edges.up (PrimePowerAP.Edges.atIndex (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 73344)).1
-    9360000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
-  decide +kernel
-
-private theorem endpoints11 :
-    node 11 0 ≤ 1000000000000 ∧ threshold 11 ≤ node 11 (cellCount 11) ∧
-    (node 11 (cellCount 11)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 11 (cellCount 11) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref11 0), node_eq_atIndex (node_eq_ref11 (cellCount 11))]
-  exact ⟨node0_le_9, top_ok_11⟩
-
-private theorem endpoints13 :
-    node 13 0 ≤ 1000000000000 ∧ threshold 13 ≤ node 13 (cellCount 13) ∧
-    (node 13 (cellCount 13)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 13 (cellCount 13) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref13 0), node_eq_atIndex (node_eq_ref13 (cellCount 13))]
-  exact ⟨node0_le_9, top_ok_11⟩
-
-private theorem endpoints17 :
-    node 17 0 ≤ 1000000000000 ∧ threshold 17 ≤ node 17 (cellCount 17) ∧
-    (node 17 (cellCount 17)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 17 (cellCount 17) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref17 0), node_eq_atIndex (node_eq_ref17 (cellCount 17))]
-  exact ⟨node0_le_9, top_ok_17⟩
-
-private theorem endpoints19 :
-    node 19 0 ≤ 1000000000000 ∧ threshold 19 ≤ node 19 (cellCount 19) ∧
-    (node 19 (cellCount 19)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 19 (cellCount 19) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref19 0), node_eq_atIndex (node_eq_ref19 (cellCount 19))]
-  exact ⟨node0_le_25, top_ok_19⟩
-
-private theorem endpoints23 :
-    node 23 0 ≤ 1000000000000 ∧ threshold 23 ≤ node 23 (cellCount 23) ∧
-    (node 23 (cellCount 23)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 23 (cellCount 23) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref23 0), node_eq_atIndex (node_eq_ref23 (cellCount 23))]
-  exact ⟨node0_le_25, top_ok_23⟩
-
-private theorem endpoints29 :
-    node 29 0 ≤ 1000000000000 ∧ threshold 29 ≤ node 29 (cellCount 29) ∧
-    (node 29 (cellCount 29)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 29 (cellCount 29) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref29 0), node_eq_atIndex (node_eq_ref29 (cellCount 29))]
-  exact ⟨node0_le_25, top_ok_29⟩
-
-private theorem endpoints31 :
-    node 31 0 ≤ 1000000000000 ∧ threshold 31 ≤ node 31 (cellCount 31) ∧
-    (node 31 (cellCount 31)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 31 (cellCount 31) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref31 0), node_eq_atIndex (node_eq_ref31 (cellCount 31))]
-  exact ⟨node0_le_49, top_ok_31⟩
-
-private theorem endpoints37 :
-    node 37 0 ≤ 1000000000000 ∧ threshold 37 ≤ node 37 (cellCount 37) ∧
-    (node 37 (cellCount 37)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 37 (cellCount 37) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref37 0), node_eq_atIndex (node_eq_ref37 (cellCount 37))]
-  exact ⟨node0_le_49, top_ok_37⟩
-
-private theorem endpoints41 :
-    node 41 0 ≤ 1000000000000 ∧ threshold 41 ≤ node 41 (cellCount 41) ∧
-    (node 41 (cellCount 41)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 41 (cellCount 41) < 43 ^ 8 := by
-  rw [node_eq_atIndex (node_eq_ref41 0), node_eq_atIndex (node_eq_ref41 (cellCount 41))]
-  exact ⟨node0_le_49, top_ok_31⟩
-
-theorem endpoints {q : ℕ} (hm : Good q) :
-    node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧
-    (node q (cellCount q)) ^ 2 ≤ 1000000000 ^ 3 ∧ node q (cellCount q) < 43 ^ 8 := by
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact endpoints11
-  · exact endpoints13
-  · exact endpoints17
-  · exact endpoints19
-  · exact endpoints23
-  · exact endpoints29
-  · exact endpoints31
-  · exact endpoints37
-  · exact endpoints41
+theorem threshold_le_node_top {q : ℕ} (hm : Good q)
+    (pins : PrimePowerAP.TileEdges.Pins (refMod q)
+      (PrimePowerAP.KnotGrid.origin (refMod q)) (cellCount q + 1)) :
+    threshold q ≤ node q (cellCount q) := by
+  have idx : 4 * (PrimePowerAP.KnotGrid.origin (refMod q) + cellCount q) +
+      PrimePowerAP.KnotGrid.phase (refMod q) = PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q) := by
+    have d : 4 * (PrimePowerAP.Mesh.startBin (refMod q) / 4) +
+        Nat.mod (PrimePowerAP.Mesh.startBin (refMod q)) 4 = PrimePowerAP.Mesh.startBin (refMod q) :=
+      Nat.div_add_mod _ _
+    dsimp only [PrimePowerAP.KnotGrid.origin, PrimePowerAP.KnotGrid.phase, PrimePowerAP.Mesh.nodeBin]
+    rw [Nat.mul_add]; omega
+  have pf := pins (PrimePowerAP.KnotGrid.origin (refMod q) + cellCount q) (Nat.le_add_right _ _) (by omega)
+  rw [idx] at pf
+  have hnode : node q (cellCount q) =
+      PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))
+        (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q)) := by
+    rw [node_eq_ref hm, ← PrimePowerAP.KnotGrid.posNode_eq (refMod q) (cellCount q), pf.edge]
+  rw [hnode]
+  exact threshold_le_ideal hm
 
 theorem good_mem_slabs {q : ℕ} (hm : Good q) : q ∈ SmallModAP.Slabs.Mods := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
@@ -425,14 +419,17 @@ private theorem bracket2 (g : ℕ → ℕ) (n k : ℕ) (hk : 0 < k)
       exact ⟨i, by omega, h1, h2⟩
 
 theorem low_of_cells2 {q a n : ℕ} (hm : SmallModAP.Good q)
+    (pins : PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+      (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (hn : 10 ^ 12 ≤ n) (ht : n ≤ SmallModAP.threshold q)
     (cert : ∀ i < SmallModAP.cellCount q, CellBound2 q a i) :
     |psi q a n - (n : ℝ) / q.totient| ≤
       (n : ℝ) / (3361 * Real.log (n : ℝ)) := by
-  have ends := SmallModAP.endpoints hm
+  have h0 := SmallModAP.node_zero_le hm
+  have htop := SmallModAP.threshold_le_node_top hm pins
   have hk : 0 < SmallModAP.cellCount q := by
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  obtain ⟨i, hi, lo, up⟩ := bracket2 (SmallModAP.node q) n (SmallModAP.cellCount q) hk (ends.1.trans hn) (ht.trans ends.2.1)
+  obtain ⟨i, hi, lo, up⟩ := bracket2 (SmallModAP.node q) n (SmallModAP.cellCount q) hk (h0.trans hn) (ht.trans htop)
   obtain ⟨h2, l, u⟩ := cert i hi
   exact FiniteBand.interpolate 3361 (by norm_num) q a _ n _ h2 lo up l u
 
@@ -491,6 +488,8 @@ theorem cell2 {q a i : ℕ} (hm : SmallModAP.Good q)
 
 theorem of_checks_single (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
     {q a n : ℕ} (hm : SmallModAP.Good q)
+    (pins : PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+      (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (ha : a < q) (hc : a.Coprime q) (hn : 10 ^ 12 ≤ n)
     (finite_checks : ∀ i < SmallModAP.cellCount q, checked2 q a i) :
     |(∑ k ∈ (Finset.range (n + 1)).filter (fun k => Nat.mod k q = Nat.mod a q),
@@ -499,10 +498,12 @@ theorem of_checks_single (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
   by_cases ht : SmallModAP.threshold q ≤ n
   · rw [← SmallModAP.thr_eq_threshold hm] at ht
     exact SmallModAP.AnalyticHigh.high3361 hGRH (SmallModAP.good_mem_slabs hm) hc ht
-  · exact low_of_cells2 hm hn (by omega) (fun i hi =>
+  · exact low_of_cells2 hm pins hn (by omega) (fun i hi =>
       cell2 hm ha hc (SmallModAP.uniform_bounds q hm) (finite_checks i hi))
 
 theorem of_checks2 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
+    (pins : ∀ q : ℕ, SmallModAP.Good q → PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+      (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (finite_checks : ∀ q a : ℕ, SmallModAP.Good q → a < q →
       a.Coprime q → ∀ i < SmallModAP.cellCount q, checked2 q a i)
     (q a n : ℕ) (hm : SmallModAP.Good q)
@@ -510,7 +511,7 @@ theorem of_checks2 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
     |(∑ k ∈ (Finset.range (n + 1)).filter (fun k => Nat.mod k q = Nat.mod a q),
       ArithmeticFunction.vonMangoldt k) - (n : ℝ) / q.totient| ≤
       (n : ℝ) / (3361 * Real.log (n : ℝ)) :=
-  of_checks_single hGRH hm ha hc hn (finite_checks q a hm ha hc)
+  of_checks_single hGRH hm (pins q hm) ha hc hn (finite_checks q a hm ha hc)
 
 end SmallModAP.CellCheck2
 

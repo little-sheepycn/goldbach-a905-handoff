@@ -12,30 +12,23 @@ namespace SmallModAP.SharedPins
 open PrimePowerAP PrimePowerAP.Edges PrimePowerAP.Mesh PrimePowerAP.TileEdges
 open PrimePowerAP.Registers PrimePowerAP.GridTree PrimePowerAP.Thresholds PrimePowerAP.RangeEnvelope
 
-private theorem sep_base9 : scale * (Mesh.rate 9 : ℕ) ≤ (atIndex (Mesh.seed 9) (Mesh.startBin 9)).1 := by
-  decide +kernel
-private theorem sep_base25 : scale * (Mesh.rate 25 : ℕ) ≤ (atIndex (Mesh.seed 25) (Mesh.startBin 25)).1 := by
-  decide +kernel
-private theorem sep_base27 : scale * (Mesh.rate 27 : ℕ) ≤ (atIndex (Mesh.seed 27) (Mesh.startBin 27)).1 := by
-  decide +kernel
-private theorem sep_base49 : scale * (Mesh.rate 49 : ℕ) ≤ (atIndex (Mesh.seed 49) (Mesh.startBin 49)).1 := by
-  decide +kernel
-
 private theorem separated2 {r j : ℕ} (hm : PrimePowerAP.HistBank.Good r) (hj : Mesh.startBin r ≤ j) :
     ideal (Mesh.rate r) j < ideal (Mesh.rate r) (j + 1) := by
   let R := Mesh.rate r
   let Y := Real.exp ((j : ℝ) / (R : ℕ))
   have rp : (0 : ℝ) < (R : ℕ) := Nat.cast_pos.mpr R.2
-  have base : scale * (R : ℕ) ≤ (atIndex (Mesh.seed r) (Mesh.startBin r)).1 := by
-    rcases hm with rfl | rfl | rfl | rfl
-    · exact sep_base9
-    · exact sep_base25
-    · exact sep_base27
-    · exact sep_base49
-  have cover := (atIndex_covers (Mesh.seed_ok hm) (Mesh.startBin r)).1
-  have lb : (R : ℕ) ≤ Real.exp ((Mesh.startBin r : ℝ) / (R : ℕ)) := by
-    apply le_of_mul_le_mul_left _ (show (0 : ℝ) < scale by norm_num)
-    exact (show (scale : ℝ) * (R : ℕ) ≤ (atIndex (Mesh.seed r) (Mesh.startBin r)).1 by exact_mod_cast base).trans cover
+  have hbound : (R : ℕ) ≤ 2 ^ 20 ∧ 20 * (R : ℕ) ≤ Mesh.startBin r := by
+    rcases hm with rfl | rfl | rfl | rfl <;> decide
+  have lb : ((R : ℕ) : ℝ) ≤ Real.exp ((Mesh.startBin r : ℝ) / (R : ℕ)) := by
+    have h1 : ((R : ℕ) : ℝ) ≤ (2 : ℝ) ^ 20 := by exact_mod_cast hbound.1
+    have h2 : (2 : ℝ) ^ 20 ≤ (Real.exp 1) ^ 20 :=
+      pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)]) 20
+    have h3 : (Real.exp 1) ^ 20 = Real.exp 20 := by
+      rw [← Real.exp_nat_mul]; norm_num
+    have h4 : (20 : ℝ) ≤ (Mesh.startBin r : ℝ) / (R : ℕ) := by
+      rw [le_div_iff₀ rp]
+      exact_mod_cast hbound.2
+    exact h1.trans (h2.trans (h3.le.trans (Real.exp_le_exp.mpr h4)))
   have rise : ((R : ℕ) : ℝ) ≤ Y := lb.trans (Real.exp_le_exp.mpr
     (div_le_div_of_nonneg_right (by exact_mod_cast hj) rp.le))
   have t : (1 : ℝ) ≤ Y / (R : ℕ) := (one_le_div₀ rp).mpr rise
