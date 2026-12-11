@@ -6,31 +6,16 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Slabs
 
 namespace SmallModAP
 
-private theorem node_eq_ref11 (i : ℕ) : node 11 i = PrimePowerAP.Mesh.node 9 i := by simp only [node]
-private theorem node_eq_ref13 (i : ℕ) : node 13 i = PrimePowerAP.Mesh.node 9 i := by simp only [node]
-private theorem node_eq_ref17 (i : ℕ) : node 17 i = PrimePowerAP.Mesh.node 9 i := by simp only [node]
-private theorem node_eq_ref19 (i : ℕ) : node 19 i = PrimePowerAP.Mesh.node 25 i := by simp only [node]
-private theorem node_eq_ref23 (i : ℕ) : node 23 i = PrimePowerAP.Mesh.node 25 i := by simp only [node]
-private theorem node_eq_ref29 (i : ℕ) : node 29 i = PrimePowerAP.Mesh.node 25 i := by simp only [node]
-private theorem node_eq_ref31 (i : ℕ) : node 31 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
-private theorem node_eq_ref37 (i : ℕ) : node 37 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
-private theorem node_eq_ref41 (i : ℕ) : node 41 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
+theorem node_zero_eq {q : ℕ} (hm : Good q) :
+    node q 0 = PrimePowerAP.Mesh.node (refMod q) 0 := by
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-theorem node_eq_ref {q i : ℕ} (hm : Good q) :
-    node q i = PrimePowerAP.Mesh.node (refMod q) i := by
-  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [show refMod 11 = 9 by decide]; exact node_eq_ref11 i
-  · rw [show refMod 13 = 9 by decide]; exact node_eq_ref13 i
-  · rw [show refMod 17 = 9 by decide]; exact node_eq_ref17 i
-  · rw [show refMod 19 = 25 by decide]; exact node_eq_ref19 i
-  · rw [show refMod 23 = 25 by decide]; exact node_eq_ref23 i
-  · rw [show refMod 29 = 25 by decide]; exact node_eq_ref29 i
-  · rw [show refMod 31 = 49 by decide]; exact node_eq_ref31 i
-  · rw [show refMod 37 = 49 by decide]; exact node_eq_ref37 i
-  · rw [show refMod 41 = 49 by decide]; exact node_eq_ref41 i
+theorem node_top_eq {q : ℕ} (hm : Good q) :
+    node q (cellCount q) = PrimePowerAP.Mesh.node (refMod q) (cellCount q) := by
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 theorem node_zero_le {q : ℕ} (hm : Good q) : node q 0 ≤ 1000000000000 := by
-  rw [node_eq_ref hm]
+  rw [node_zero_eq hm]
   exact (PrimePowerAP.Mesh.endpoints (refGood hm)).1
 
 private theorem exp_taylor4 {x : ℝ} (hx : 0 ≤ x) :
@@ -196,7 +181,7 @@ private theorem threshold_le_ideal {q : ℕ} (hm : Good q) :
   exact_mod_cast hr.trans (Nat.le_ceil _)
 
 theorem threshold_le_node_top {q : ℕ} (hm : Good q)
-    (pins : PrimePowerAP.TileEdges.Pins (refMod q)
+    (pins : PrimePowerAP.Pins (refMod q)
       (PrimePowerAP.KnotGrid.origin (refMod q)) (cellCount q + 1)) :
     threshold q ≤ node q (cellCount q) := by
   have idx : 4 * (PrimePowerAP.KnotGrid.origin (refMod q) + cellCount q) +
@@ -211,7 +196,7 @@ theorem threshold_le_node_top {q : ℕ} (hm : Good q)
   have hnode : node q (cellCount q) =
       PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))
         (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q)) := by
-    rw [node_eq_ref hm, ← PrimePowerAP.KnotGrid.posNode_eq (refMod q) (cellCount q), pf.edge]
+    rw [node_top_eq hm, ← PrimePowerAP.KnotGrid.posNode_eq (refMod q) (cellCount q), pf.edge]
   rw [hnode]
   exact threshold_le_ideal hm
 
