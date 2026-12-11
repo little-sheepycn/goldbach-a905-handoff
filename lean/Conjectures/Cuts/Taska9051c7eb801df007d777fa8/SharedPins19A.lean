@@ -1,4 +1,7 @@
 import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.FiniteBridge
+import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.CellCheck
+import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.HistogramTools
+import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.NodeCertificate
 
 namespace SmallModAP.SharedPins
 open PrimePowerAP PrimePowerAP.Edges PrimePowerAP.Mesh PrimePowerAP.TileEdges

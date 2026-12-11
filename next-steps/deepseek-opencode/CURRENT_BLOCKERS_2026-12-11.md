@@ -679,3 +679,40 @@ Q11FAC EXIT 0
 ## 日志
 - `next-steps/deepseek-opencode/logs/algebrafactor_pretruncate_2145.log`
 - `next-steps/deepseek-opencode/logs/bridge_atindex_2145.log`
+
+---
+
+# 22:00 更新（v2 补丁：SharedPins 已秒级通过）
+
+## ✅ `AlgebraFactor` / `AlgebraAll`
+```
+AlgebraFactor EXIT 0
+AlgebraAll EXIT 0
+```
+`fromPacked2` 的 `checked.trans (...)` 拼接与 `match sq` 提升这次通过。
+
+## ✅ `SharedPins` 15.1 s / 8.5 GB
+
+```
+✔ SharedPins18 (7.2s), SharedPins19B (7.6s), SharedPins19A (7.9s), SharedPins (3.1s)
+Build completed successfully (19933 jobs)
+Elapsed: 15.11 s
+Maximum resident: 8,519,128 KB ≈ 8.1 GiB
+SP EXIT 0
+```
+说明去掉 tile 文件里的 `decide +kernel`（改用解析证明）后，SharedPins 已完全落回预算内。
+
+**注意（需要 Gemini 同步到补丁）**：tile 文件改为只 import `FiniteBridge` 后，
+`tileJoin` / `Tiles` / `tileBatch` / `PrimePowerAP.Registers` 都不在作用域；
+我在云端给 `SharedPins19A/19B/18/17` 各补了：
+```lean
+import Conjectures.Cuts.Task0ad539d62a93ecfbfe274a9d.HistogramTools
+import Conjectures.Cuts.Task0ad539d62a93ecfbe274a9d.CellCheck
+import Conjectures.Cuts.Task0ad539d62a93ecfbe274a9d.NodeCertificate
+```
+（否则会报 `Unknown identifier tileJoin/Tiles/tileBatch` 与 `unknown namespace PrimePowerAP.Registers`。）
+本仓库已同步这 4 个 import 修改。
+
+## 正在测
+- `BridgeAndCheck`（预期秒级）
+- `Q11FacD5Init` → `Q11FacB0D5_2`（看预截断+单 box 拆分后的峰值）
