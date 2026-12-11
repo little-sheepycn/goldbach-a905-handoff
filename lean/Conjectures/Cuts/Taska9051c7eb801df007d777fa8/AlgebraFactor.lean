@@ -425,7 +425,6 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
     let fv : ℕ → ℕ := fun i => TraceMachine.difference h w (FactorBasis.extend v.data i) 0
     have hDpos : 0 < M.den := M.positive
     have hDhpos : 0 < M.den * h := Nat.mul_pos hDpos (size_pos hq)
-    have hmod_eq : FactorMixer.modulus (M.den * h) w = M.den * P := Nat.mul_assoc M.den h (2 ^ w)
     have hDPpos : 0 < M.den * P := Nat.mul_pos hDpos (period30_pos hq (a + b))
     rw [checked, combineSamples30, read_listFin _ r]
     dsimp only
@@ -436,9 +435,11 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
       rw [hps t ht]
       unfold sampleProd30
       dsimp only
-      rw [IntegerMachine.force_eq, TraceIdentities.difference_eq hDhpos, hmod_eq]
+      rw [IntegerMachine.force_eq, TraceIdentities.difference_eq hDhpos, Nat.mul_assoc M.den h]
       apply (FactorMixer.normalized_congr hDPpos _).trans
       simp only [Nat.cast_zero, sub_zero]
+      change ((if sq then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
+               else polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0 : ℕ) : ℤ) ≡ _ [ZMOD _]
       have hprod_eq :
           (if sq then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
            else polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0) =
@@ -449,7 +450,7 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
           have hfuv : fu = fv := by funext i; dsimp [fu, fv]; rw [hveq]
           simp [hfuv]
       rw [hprod_eq, polyEvalNat_eq, polyEvalNat_eq, Nat.zero_mul, Nat.zero_add, Nat.zero_mul, Nat.zero_add]
-      push_cast
+      simp only [Nat.cast_mul, Nat.cast_sum, Nat.cast_pow]
       rfl
     let pos := IntegerMixer.sumWords (M.up r.val) (IntegerMachine.read ps) M.samples 0
     let neg := IntegerMixer.sumWords (M.down r.val) (IntegerMachine.read ps) M.samples 0
@@ -457,7 +458,7 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
         (TraceMachine.difference (M.den * h) w pos neg : ℤ) ≡
           (M.den : ℤ) * IntegerMixer.coordinate d.totient M.H r.val (fun i => (fu i : ℤ)) (fun j => (fv j : ℤ))
           [ZMOD ((M.den * P : ℕ) : ℤ)] := by
-      rw [TraceIdentities.difference_eq hDhpos, hmod_eq]
+      rw [TraceIdentities.difference_eq hDhpos, Nat.mul_assoc M.den h]
       apply (FactorMixer.normalized_congr hDPpos _).trans
       have hpn :
           ((pos : ℤ) - (neg : ℤ)) =

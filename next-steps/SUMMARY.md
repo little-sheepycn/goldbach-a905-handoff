@@ -225,3 +225,5 @@
 3. **根治 `Q11FacB0D5_2` 的 19.1 GiB 内存超标（逐样本 Toom-Cook，零新增文件、零提高 `maxRecDepth`）**：
    - 根因：`Q11FacB0D5_2` 在单次 `conv => rhs; whnf` 中同时执行 Toom-Cook 的全部 7 次 281M-bit 平方乘法（`FactorMachine.run`），导致单次 `whnf` 缓存 + GMP 临时缓冲叠加至 `19.1 GiB`（超过 16 GiB CI 红线，而 `Q11FacD5Init` 基线仅 `1.0 GiB`）。
    - 修复：在 `AlgebraFactor.lean` 新增 `polyEvalNat`、`sampleProd30`、`combineSamples30` 与完整形式化定理 `fromSampleProds30`（复用 `IntegerMixer.Mixer.basis` 与 `TraceMachine.difference (M.den * h) w`，零 `Nat.mod _ (2^w)`）；将 `Q11FacB0D5_2`、`Q11FacB1D5_2`、`Q11FacB0D5_3`、`Q11FacB1D5_3` 改写为 7 个独立顶层 `private noncomputable def p0..p6` + `box` 合并，每次 `whnf` 仅做 1 次乘法后即释放缓存，峰值预计从 `19.1 GiB` 降至 **~4–6 GiB**（文件总数仍为 **41 / 64**）。
+
+- **02:35 增量修复（基于 `c8f1da5`）**：修正 `AlgebraFactor.lean` `fromSampleProds30` 第 439/460 行——`TraceIdentities.difference_eq` 展开后即为 `M.den * h * 2 ^ w`（而非折叠的 `FactorMixer.modulus`），删去冗余 `hmod_eq` 改用 `Nat.mul_assoc M.den h`；同时在 `hsample` 中加显式 `change` 锁定 `fu/fv` 并以 `simp only [Nat.cast_mul, Nat.cast_sum, Nat.cast_pow]` 替代 `push_cast`，消除所有局部 `let` 匹配隐患。
