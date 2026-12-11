@@ -435,7 +435,7 @@ def negative30 : ℕ → ℕ → ℕ → ℕ → List ℕ
 end SmallModAP.TraceTables30
 
 namespace SmallModAP.TraceIdentities30
-open Finset Polynomial PrimePowerAP PrimePowerAP.TraceIdentities PrimePowerAP.FactorBasis
+open Finset Polynomial PrimePowerAP PrimePowerAP.TraceMachine PrimePowerAP.TraceIdentities PrimePowerAP.FactorBasis
 open SmallModAP.Group30 SmallModAP.PackedPower30 SmallModAP.ClassProduct30
 open SmallModAP.Cyclo30 SmallModAP.FactorCyclo30 SmallModAP.TraceTables30
 
@@ -550,7 +550,9 @@ private theorem expand30 {s1 s2 s3 : ℕ} (ts : List ℕ) (ok : Inside30 s1 s2 s
   | nil => simp [dot, coeff30, paritySum]
   | cons t ts ih =>
     have ht := ok t List.mem_cons_self
-    rw [dot, scaled_eq30, Nat.cast_add, ih (fun s hs => ok s (List.mem_cons_of_mem t hs))]
+    rw [dot, scaled_eq30]
+    change ((weight t * x (divisor t) (index t) + dot x ts : ℕ) : ℤ) = _
+    rw [Nat.cast_add, ih (fun s hs => ok s (List.mem_cons_of_mem t hs))]
     have hstep : ∀ d j p1 p2,
         ((coeff30 (t :: ts) (tagOf p1 p2 d) j * x (tagOf p1 p2 d) j : ℕ) : ℤ) =
         (((if tagOf p1 p2 d = divisor t ∧ j = index t then weight t else 0) * x (tagOf p1 p2 d) j : ℕ) : ℤ) +

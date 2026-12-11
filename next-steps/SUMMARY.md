@@ -38,3 +38,15 @@
 |---|---|---|---|
 | `Gemini task` | `next-steps/Gemini task/` | 已归档 | 全仓核验、修数据、制定三线收口 PLAN |
 | `deepseek-opencode` | `next-steps/deepseek-opencode/` | **当前执行** | 按 PLAN 落地 AlgebraAll / Blocks / Checks / 入口 |
+
+## 4. 2026-12-11 17:00 追加核验与修复（`Gemini task`，基于 `0889de2`）
+
+- **已修复 `AlgebraFactor.lean` 全部 8 处编译错误 + 2 处隐蔽坑**：
+  1. `packFinAux_eq` 改用 `packed, word`（原 `PrimePowerAP.WordOps.packed` 不存在）；
+  2. `initialWord30` 改用 `IntegerMixer.sumWords` + `TraceMachine.difference`（消除 `Finset.sum` 在 `Q*Fac.lean` 中 `whnf` 卡死风险），`initialWord30_eq` 改用 `TraceIdentities.difference_eq`；
+  3. 补回被误删的 `init_valid30`；
+  4. 修正 `eval30_add` 方向与乘序 `ring`；
+  5. `fromPackedFrom1` / `fromPacked1With` 改用 `have hcoll := collect_read ...; dsimp only at hcoll` 解决 `rw` 匹配失败；
+  6. 新增 `instance instDecidableValidParity` 修复 `combinedData30` 实例合成失败。
+- **已提前排雷 `AlgebraTrace.lean` 2 处必挂点**：补全 `open PrimePowerAP.TraceMachine`，并修复 `expand30` 中 `Nat.add` 与 `Nat.cast_add` 的匹配问题。
+- **下一步细致指引**：见 [`next-steps/Gemini task/ALGEBRA_FIX_AND_NEXT.md`](Gemini%20task/ALGEBRA_FIX_AND_NEXT.md)（先验证 `AlgebraFactor`/`AlgebraTrace`/`AlgebraAll`，随后以 `q=11` 打通 `SharedScalars` → `Q11Blocks` → `Q11BaseFac` → `BridgeAndCheck` → `Checks19` 全链路）。
