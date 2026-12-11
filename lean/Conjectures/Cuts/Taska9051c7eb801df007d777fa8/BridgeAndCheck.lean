@@ -38,59 +38,106 @@ private theorem node_eq_fast {q r i : ℕ} (h : node q i = PrimePowerAP.Mesh.nod
     node q i = PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed r) (PrimePowerAP.Mesh.nodeBin r i)).1 := by
   rw [h, ← posNode_eq, endAt]
 
+private theorem node0_le_9 :
+    PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 0)).1 ≤ 1000000000000 := by
+  decide +kernel
+
+private theorem node0_le_25 :
+    PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 0)).1 ≤ 1000000000000 := by
+  decide +kernel
+
+private theorem node0_le_49 :
+    PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 0)).1 ≤ 1000000000000 := by
+  decide +kernel
+
+private theorem top_ok_11 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 292160)).1
+    9290000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_17 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 9) (PrimePowerAP.Mesh.nodeBin 9 292480)).1
+    9310000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_19 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146304)).1
+    9320000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_23 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146432)).1
+    9340000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_29 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 25) (PrimePowerAP.Mesh.nodeBin 25 146560)).1
+    9350000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_31 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 73280)).1
+    9350000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
+private theorem top_ok_37 :
+    let x := PrimePowerAP.Edges.up (PrimePowerAP.TileEdges.quick (PrimePowerAP.Mesh.seed 49) (PrimePowerAP.Mesh.nodeBin 49 73344)).1
+    9360000000000 ≤ x ∧ x ^ 2 ≤ 1000000000 ^ 3 ∧ x < 43 ^ 8 := by
+  decide +kernel
+
 private theorem endpoints11 :
     node 11 0 ≤ 1000000000000 ∧ threshold 11 ≤ node 11 (cellCount 11) ∧
     (node 11 (cellCount 11)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 11 (cellCount 11) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref11 0), node_eq_fast (node_eq_ref11 (cellCount 11))]
-  decide +kernel
+  exact ⟨node0_le_9, top_ok_11⟩
 
 private theorem endpoints13 :
     node 13 0 ≤ 1000000000000 ∧ threshold 13 ≤ node 13 (cellCount 13) ∧
     (node 13 (cellCount 13)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 13 (cellCount 13) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref13 0), node_eq_fast (node_eq_ref13 (cellCount 13))]
-  decide +kernel
+  exact ⟨node0_le_9, top_ok_11⟩
 
 private theorem endpoints17 :
     node 17 0 ≤ 1000000000000 ∧ threshold 17 ≤ node 17 (cellCount 17) ∧
     (node 17 (cellCount 17)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 17 (cellCount 17) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref17 0), node_eq_fast (node_eq_ref17 (cellCount 17))]
-  decide +kernel
+  exact ⟨node0_le_9, top_ok_17⟩
 
 private theorem endpoints19 :
     node 19 0 ≤ 1000000000000 ∧ threshold 19 ≤ node 19 (cellCount 19) ∧
     (node 19 (cellCount 19)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 19 (cellCount 19) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref19 0), node_eq_fast (node_eq_ref19 (cellCount 19))]
-  decide +kernel
+  exact ⟨node0_le_25, top_ok_19⟩
 
 private theorem endpoints23 :
     node 23 0 ≤ 1000000000000 ∧ threshold 23 ≤ node 23 (cellCount 23) ∧
     (node 23 (cellCount 23)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 23 (cellCount 23) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref23 0), node_eq_fast (node_eq_ref23 (cellCount 23))]
-  decide +kernel
+  exact ⟨node0_le_25, top_ok_23⟩
 
 private theorem endpoints29 :
     node 29 0 ≤ 1000000000000 ∧ threshold 29 ≤ node 29 (cellCount 29) ∧
     (node 29 (cellCount 29)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 29 (cellCount 29) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref29 0), node_eq_fast (node_eq_ref29 (cellCount 29))]
-  decide +kernel
+  exact ⟨node0_le_25, top_ok_29⟩
 
 private theorem endpoints31 :
     node 31 0 ≤ 1000000000000 ∧ threshold 31 ≤ node 31 (cellCount 31) ∧
     (node 31 (cellCount 31)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 31 (cellCount 31) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref31 0), node_eq_fast (node_eq_ref31 (cellCount 31))]
-  decide +kernel
+  exact ⟨node0_le_49, top_ok_31⟩
 
 private theorem endpoints37 :
     node 37 0 ≤ 1000000000000 ∧ threshold 37 ≤ node 37 (cellCount 37) ∧
     (node 37 (cellCount 37)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 37 (cellCount 37) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref37 0), node_eq_fast (node_eq_ref37 (cellCount 37))]
-  decide +kernel
+  exact ⟨node0_le_49, top_ok_37⟩
 
 private theorem endpoints41 :
     node 41 0 ≤ 1000000000000 ∧ threshold 41 ≤ node 41 (cellCount 41) ∧
     (node 41 (cellCount 41)) ^ 2 ≤ 1000000000 ^ 3 ∧ node 41 (cellCount 41) < 43 ^ 8 := by
   rw [node_eq_fast (node_eq_ref41 0), node_eq_fast (node_eq_ref41 (cellCount 41))]
-  decide +kernel
+  exact ⟨node0_le_49, top_ok_31⟩
 
 theorem endpoints {q : ℕ} (hm : Good q) :
     node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧

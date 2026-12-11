@@ -115,3 +115,12 @@ lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraAll \
    - 若 `Task0ad539d` 未公开导出 `Pins`，则按速率拆成 `SharedPins19A/B`、`SharedPins18`、`SharedPins17` 并行编译。
 9. **排查日志必须从第 1 行 `error:` 读起，区分根因与级联报错**：`Q11BaseFac.lean` 日志中第 1–2 行是 line 256 (`box2`) 的 `LEAN_NAT_MAX_SIZE` 拒收，随后 line 262/268/274 (`box3/4/5`) 才出现 `(kernel) deep recursion`——后者是 `box2` 失败污染下游 `layer2` 引起的级联爆炸，而非递归深度不够。修任何报错先看首条错误，避免被级联症状误导。
 10. **警惕 `simp only [..., ← quick_eq]` 静默未命中导致 `atIndex` 百万步死算**：`BridgeAndCheck.endpoints` 原写 `simp only [node_eq_ref hm, PrimePowerAP.Mesh.node, ← PrimePowerAP.TileEdges.quick_eq]`，因 `PrimePowerAP.Mesh.node` 展开后未直接暴露 `atIndex`，`← quick_eq` 静默未触发，`decide +kernel` 直接在内核线性跑 1,565 万步 `atIndex`（341s+ / 29.9 GB）。**标准写法**：凡加速重写一律用 `rw`（不命中立刻报错，绝不用静默的 `simp only`），对 `node q i` 统一走 `rw [h, ← posNode_eq, ← FastEnd.value_eq]` 切到 `FastEnd.value`，并拆成每模数独立顶层引理。
+11. **高内存/超时排查必加 `set_option profiler true` + 核对日志目标**：切勿仅凭进程 RSS 猜瓶颈，也需确认日志文件名与实际运行的 `lake build` 目标一致。对 `BridgeAndCheck.lean` 等单文件异常，直接用以下 10 秒命令精准定位到具体声明：
+```bash
+# A) 仅测 BridgeAndCheck 头部 endpoints11..41（~3s）
+(echo "set_option profiler true"; head -n 155 Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean) | timeout 60 lake env lean --stdin
+
+# B) 若头部秒过，测完整 BridgeAndCheck 并输出每条声明耗时
+(echo "set_option profiler true"; cat Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean) | timeout 180 /usr/bin/time -v lake env lean --stdin
+```
+12. **`Q*Fac` 单文件 16 GiB CI 预算经验值**：`rate = 2^19` 时每 12 个 box-lane（如 2 个 `d=1` 命名空间 × 6 box，或 1 个 `d=5` 命名空间 × 3 box）约占 ~11–13 GiB RSS，正好安全落在 16 GiB 红线内；设计 `Q13/Q17/Q19..41` 拆分粒度时直接按 **≤ 12 box-lanes/文件**（`rate = 2^18` 可放宽到 24，`rate = 2^17` 可放宽到 48）估算，一次命中 CI 预算且不浪费 64 文件名额。

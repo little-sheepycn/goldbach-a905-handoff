@@ -146,3 +146,18 @@
    - `BridgeAndCheck.endpoints11..41` 中的 `node_eq_fast` 从 `FastEnd.value` 改回已验证为 `O(log j)` 秒级的 `PrimePowerAP.TileEdges.quick`（`rw [h, ← posNode_eq, endAt]`），规避 `FastEnd.value` 展开 `GridTree` 的内存风险。
 2. **拆分 `Q11BaseFac.lean` → `Q11Base.lean` + `Q11Fac.lean`（同步更新 `Checks19.lean`）**：
    - 避免单文件累积 34 个 `conv => rhs; whnf` 导致 64.7 GB RSS，先拆为 `Q11Base.lean`（10 个 `c1Word`）与 `Q11Fac.lean`（24 个 `box`），便于云端分别串行测出无污染峰值，再决定是否按 `D1/D5` 进一步切分或优化 `whnf`。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`c1c0979`）
+
+1. **拆分 `Q11Fac.lean` 为 5 个均衡的 12 box-lane 模块（目标单文件 ≤ 13 GiB < 16 GiB CI 上限）**：
+   - `Q11Fac` 在 `listFin` 后已逻辑编译通过（`EXIT 0`，148–155 s），但单文件集中 4 个命名空间共 60 个 box-lane 导致峰值达 53.8–63.7 GiB。
+   - 按 12 box-lane/文件（原单文件的 20%）均分拆成 5 个模块并删除旧 `Q11Fac.lean`，同步更新 `Checks19.lean` import：
+     - `Q11FacD1.lean`：`Q11FacA0B0D1`（`box2..7`）+ `Q11FacA0B1D1`（`box2..7`），12 box-lanes；
+     - `Q11FacB0D5a.lean` / `Q11FacB0D5b.lean`：`Q11FacA0B0D5` 拆为 `box2..4` 与 `box5..7`，各 12 box-lanes；
+     - `Q11FacB1D5a.lean` / `Q11FacB1D5b.lean`：`Q11FacA0B1D5` 拆为 `box2..4` 与 `box5..7`，各 12 box-lanes。
+   - 当前文件总数 **31 / 64**（总大小 ~1.1 MiB / 8 MiB），留足后续 13 个素数与最终装配空间。
+2. **精简 `BridgeAndCheck.endpoints` 并将云端定位升级为 `profiler` 秒级精准诊断**：
+   - 将 `endpoints11..41` 中的 36 次 `TileEdges.quick` 归约去重为 3 条 `node0_le_{9,25,49}` + 7 条带 `let x := ...` 复用的 `top_ok_{11,17,19,23,29,31,37}`（`q=11/13` 与 `q=31/41` 共享同一端点证明），将 kernel 求值次数降到 10 次。
+   - 核查发现 21:10 日志 `bridge_decouple_2110.log` 实际记录的是 `Q11Fac` 而非 `BridgeAndCheck`，且 21:10 报告的 `86 s: 30.2 GB / 212 s: 23.1 GB` 与 21:00 完全一致。建议云端用 `ROADMAP_TO_SUBMIT.md` 新增的 `set_option profiler true` 命令对 `BridgeAndCheck.lean` 先测前 155 行再测全文，若仍有慢声明可秒级定位到精确行号。
