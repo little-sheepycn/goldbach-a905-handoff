@@ -272,3 +272,59 @@ theorem node_eq_ref {q i : ℕ} (hm : Good q) :
 
 - `next-steps/deepseek-opencode/logs/algebra_trace_1925.log`
 - `next-steps/deepseek-opencode/logs/bridge_and_check_1925.log`
+
+---
+
+# 19:50 更新（`fix-at-bc2.patch` 应用后）
+
+## 已解决
+
+- `BridgeAndCheck.node_eq_ref` 的 kernel 递归：patch 已改成结构拆分，正在重编验证。
+- `AlgebraTrace` 的 490/520/523–526：已过。
+
+## `AlgebraTrace` 新暴露 3 类
+
+### 1. `line 576 / 584`：`rw [← h00, …]` 找不到 `entry30 …`
+
+```
+error: AlgebraTrace.lean:576:34: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  entry30 s2 s3 false false d c j
+in the target expression
+  ↑(coeff30 (positive30 2 2 s3 c) (tagOf false false d) j) * ↑(x (tagOf false false d) j) + ...
+```
+即 `h00` 是 `entry30 ...` 的等式，但目标已经变成 `coeff30 ...` 的形式
+（`unfold paritySum` + `by_cases` 后 `entry30` 被 `coeff30` 替换）。
+建议：把 `h00/h01/h10/h11` 的陈述改成 `coeff30` 版本，或在 `simp only [h1,h2,...]`
+之前用 `h00` 重写。
+
+### 2. `line 663 / 670`：`entry30 (s2 q)` 与 `entry30 2` 不一致
+
+```
+error: AlgebraTrace.lean:663:6: Type mismatch
+  Int.ModEq.add ... has type
+  ∑ ... entry30 (s2 q) (s3 q) false false d c j ...
+but is expected ...
+```
+670：
+```
+error: AlgebraTrace.lean:670:60: Application type mismatch: The argument
+  htr false true ...
+has type
+  ∑ ... entry30 (s2 q) (s3 q) false true d c j ...
+but is expected to have type
+  ∑ ... entry30 2 (s3 q) false true d c x_1 ...
+```
+原因：`by_cases h2 : s2 q = 2` 后 `simp only [h2]` 把目标里的 `s2 q` 化成了 `2`，
+但 `htr` 的陈述仍是 `entry30 (s2 q)`。建议：
+- 在 `simp only [h1,h2,...]` 里**不要**把 `h2` 用于 `entry30` 的参数（只用于
+  `paritySum` 的 if），或
+- 把 `htr` 也参数化为 `entry30 (if s2 q = 2 then 2 else s2 q)`，或
+- 在分支内先 `simp only [h2] at htr` 再 `exact`。
+
+## `BridgeAndCheck`
+
+构造中（`node_eq_ref` 结构拆分后已没有 kernel 递归报错，等待最终结果）。
+
+## 日志
+
+- `next-steps/deepseek-opencode/logs/algebra_trace_1950.log`（待生成）
