@@ -181,7 +181,7 @@ private theorem threshold_le_ideal {q : ℕ} (hm : Good q) :
   exact_mod_cast hr.trans (Nat.le_ceil _)
 
 theorem threshold_le_node_top {q : ℕ} (hm : Good q)
-    (pins : PrimePowerAP.Pins (refMod q)
+    (pins : PrimePowerAP.RangeEnvelope.Pins (refMod q)
       (PrimePowerAP.KnotGrid.origin (refMod q)) (cellCount q + 1)) :
     threshold q ≤ node q (cellCount q) := by
   have idx : 4 * (PrimePowerAP.KnotGrid.origin (refMod q) + cellCount q) +
@@ -196,7 +196,11 @@ theorem threshold_le_node_top {q : ℕ} (hm : Good q)
   have hnode : node q (cellCount q) =
       PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))
         (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q)) := by
-    rw [node_top_eq hm, ← PrimePowerAP.KnotGrid.posNode_eq (refMod q) (cellCount q), pf.edge]
+    rw [node_top_eq hm, ← PrimePowerAP.Thresholds.posNode_eq (refMod q) (cellCount q)]
+    change PrimePowerAP.Thresholds.endAt (refMod q) (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q)) =
+      PrimePowerAP.TileEdges.ideal (PrimePowerAP.Mesh.rate (refMod q))
+        (PrimePowerAP.Mesh.nodeBin (refMod q) (cellCount q))
+    exact pf.edge
   rw [hnode]
   exact threshold_le_ideal hm
 

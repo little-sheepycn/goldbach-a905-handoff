@@ -361,7 +361,6 @@ private theorem rangeTests2_sound {q s n i : ℕ} (hm : SmallModAP.Good q) (K : 
     (by positivity : (0 : ℤ) ≤ q.totient) (by positivity : (0 : ℤ) ≤ 3361 * ((ju : ℤ) + 1))
     hlo hhi htest
   unfold checked2
-  rw [SmallModAP.node_eq_ref hm, SmallModAP.node_eq_ref hm]
   have hsi : s + i + 1 = s + (i + 1) := by omega
   rw [hsi]
   refine ⟨ge.trans A.1, xy, hy_le, ?_⟩

@@ -261,8 +261,8 @@ open PrimePowerAP PrimePowerAP.BinTransfer PrimePowerAP.FiniteBand PrimePowerAP.
 open SmallModAP.NodeCert2
 
 def CellBound2 (q a i : ℕ) : Prop :=
-  let l := SmallModAP.node q i
-  let u := SmallModAP.node q (i + 1)
+  let l := PrimePowerAP.Mesh.node (SmallModAP.refMod q) i
+  let u := PrimePowerAP.Mesh.node (SmallModAP.refMod q) (i + 1)
   let budget := (l : ℝ) / (3361 * Real.log (u : ℝ))
   2 ≤ l ∧ (u : ℝ) / q.totient - budget ≤ psi q a l ∧
     psi q a u ≤ (l : ℝ) / q.totient + budget
@@ -282,7 +282,7 @@ private theorem bracket2 (g : ℕ → ℕ) (n k : ℕ) (hk : 0 < k)
       exact ⟨i, by omega, h1, h2⟩
 
 theorem low_of_cells2 {q a n : ℕ} (hm : SmallModAP.Good q)
-    (pins : PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+    (pins : PrimePowerAP.RangeEnvelope.Pins (SmallModAP.refMod q)
       (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (hn : 10 ^ 12 ≤ n) (ht : n ≤ SmallModAP.threshold q)
     (cert : ∀ i < SmallModAP.cellCount q, CellBound2 q a i) :
@@ -292,7 +292,11 @@ theorem low_of_cells2 {q a n : ℕ} (hm : SmallModAP.Good q)
   have htop := SmallModAP.threshold_le_node_top hm pins
   have hk : 0 < SmallModAP.cellCount q := by
     rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  obtain ⟨i, hi, lo, up⟩ := bracket2 (SmallModAP.node q) n (SmallModAP.cellCount q) hk (h0.trans hn) (ht.trans htop)
+  have h0' : PrimePowerAP.Mesh.node (SmallModAP.refMod q) 0 ≤ 1000000000000 :=
+    (PrimePowerAP.Mesh.endpoints (SmallModAP.refGood hm)).1
+  have htop' : SmallModAP.threshold q ≤ PrimePowerAP.Mesh.node (SmallModAP.refMod q) (SmallModAP.cellCount q) := by
+    rw [← SmallModAP.node_top_eq hm]; exact htop
+  obtain ⟨i, hi, lo, up⟩ := bracket2 (PrimePowerAP.Mesh.node (SmallModAP.refMod q)) n (SmallModAP.cellCount q) hk (h0'.trans hn) (ht.trans htop')
   obtain ⟨h2, l, u⟩ := cert i hi
   exact FiniteBand.interpolate 3361 (by norm_num) q a _ n _ h2 lo up l u
 
@@ -310,8 +314,8 @@ private theorem compare_bounds2 {h D r C l u lo hi v w : ℝ}
   · apply (le_of_mul_le_mul_right · pos); rw [eq2]; linarith only [l2, t2]
 
 noncomputable def checked2 (q a i : ℕ) : Prop :=
-  let l := SmallModAP.node q i
-  let u := SmallModAP.node q (i + 1)
+  let l := PrimePowerAP.Mesh.node (SmallModAP.refMod q) i
+  let u := PrimePowerAP.Mesh.node (SmallModAP.refMod q) (i + 1)
   3 ≤ l ∧ l ≤ u ∧ u ≤ 9500000000000 ∧
     CellCheck.test q.totient (SmallModAP.den q) (SmallModAP.rate q : ℕ) (logBin (SmallModAP.rate q) u) l u
       (box2 q a l).lo (box2 q a u).hi = true
@@ -320,8 +324,8 @@ theorem cell2 {q a i : ℕ} (hm : SmallModAP.Good q)
     (ha : a < q) (hc : a.Coprime q)
     (err : Density.ErrorBound q LogShort.wheel (Rank.rho q) (SmallModAP.uniform q))
     (ok : checked2 q a i) : CellBound2 q a i := by
-  let l := SmallModAP.node q i
-  let u := SmallModAP.node q (i + 1)
+  let l := PrimePowerAP.Mesh.node (SmallModAP.refMod q) i
+  let u := PrimePowerAP.Mesh.node (SmallModAP.refMod q) (i + 1)
   let j := logBin (SmallModAP.rate q) u
   obtain ⟨hl, hgap, hu, chk⟩ := ok
   change 3 ≤ l at hl; change l ≤ u at hgap; change u ≤ 9500000000000 at hu
@@ -351,7 +355,7 @@ theorem cell2 {q a i : ℕ} (hm : SmallModAP.Good q)
 
 theorem of_checks_single (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
     {q a n : ℕ} (hm : SmallModAP.Good q)
-    (pins : PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+    (pins : PrimePowerAP.RangeEnvelope.Pins (SmallModAP.refMod q)
       (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (ha : a < q) (hc : a.Coprime q) (hn : 10 ^ 12 ≤ n)
     (finite_checks : ∀ i < SmallModAP.cellCount q, checked2 q a i) :
@@ -365,7 +369,7 @@ theorem of_checks_single (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
       cell2 hm ha hc (SmallModAP.uniform_bounds q hm) (finite_checks i hi))
 
 theorem of_checks2 (hGRH : Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp)
-    (pins : ∀ q : ℕ, SmallModAP.Good q → PrimePowerAP.TileEdges.Pins (SmallModAP.refMod q)
+    (pins : ∀ q : ℕ, SmallModAP.Good q → PrimePowerAP.RangeEnvelope.Pins (SmallModAP.refMod q)
       (PrimePowerAP.KnotGrid.origin (SmallModAP.refMod q)) (SmallModAP.cellCount q + 1))
     (finite_checks : ∀ q a : ℕ, SmallModAP.Good q → a < q →
       a.Coprime q → ∀ i < SmallModAP.cellCount q, checked2 q a i)

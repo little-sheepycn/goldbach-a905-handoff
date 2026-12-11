@@ -835,3 +835,35 @@ BridgeAndCheck: 3:00.02, 1.05 GB
 ## 结论待定
 在依赖重编完成之前，不能判定 Bridge 拆分是否成功；
 当前只是确认“180 s 超时”不是模块本身的证据。
+
+---
+
+# 00:55 突破：Bridge 4 模块全部秒级通过
+
+根因修复：
+1. **变量索引 `node_eq_ref` 的 defeq 死循环**：`node q i = Mesh.node (refMod q) i`
+   在 `i` 为变量时会让 Lean 展开 `atIndex` 的 well-founded recursion
+   （单文件 35.8 GB / 68 min）；具体字面量 `rfl` 只需 3 s。
+   - 删掉变量版 `node_eq_ref`，改为 `node_zero_eq`（i=0）与
+     `node_top_eq`（i=cellCount q），`rcases hm <;> rfl`。
+2. **`checked2` 改用 `Mesh.node (refMod q)`**（不再用 `SmallModAP.node q`），
+   这样 `BridgePages.rangeTests2_sound` 不再需要变量索引 rewrite。
+3. 命名空间修正：
+   - `Pins` 在 `PrimePowerAP.RangeEnvelope.Pins`；
+   - `posNode_eq` 在 `PrimePowerAP.Thresholds.posNode_eq`；
+   - `posNode` 需 `change` 成 `endAt (nodeBin ...)` 后再 `exact pf.edge`。
+
+## 实测（单进程）
+
+| 模块 | 耗时 | 峰值 RSS |
+|---|---:|---:|
+| `BridgeEndpoints` | 3.4 s | ~8.1 GB |
+| `BridgeNode` | 3.3 s | ~8.2 GB |
+| `BridgePages` | 4.9 s | ~8.4 GB |
+| `BridgeAndCheck` | 2.9 s | ~8.2 GB |
+
+全部通过，且远低于 16 GiB。
+
+## 下一步
+- `Checks19`（q=11 首闭环）
+- `Q11FacB0D5_2` 19.1 GiB 仍需按坐标拆 `_2a/_2b`。
