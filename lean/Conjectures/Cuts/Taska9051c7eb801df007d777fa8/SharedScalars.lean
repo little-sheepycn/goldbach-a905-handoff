@@ -201,17 +201,17 @@ noncomputable def ref37 : (m : Fin 7) → Scalar30 37 (m.val + 1)
 
 noncomputable def scalarOf {q : ℕ} (hm : SmallModAP.Good q) (m : Fin 7) : Scalar30 q (m.val + 1) :=
   if h9 : SmallModAP.refMod q = 9 then
-    trimScalar30 (q0 := 17) hm (by decide) (by simpa using h9)
+    trimScalar30 (q0 := 17) hm (by decide) (by simpa [SmallModAP.refMod] using h9)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h9 <;> decide)
       (ref17 m)
   else if h25 : SmallModAP.refMod q = 25 then
-    trimScalar30 (q0 := 29) hm (by decide) (by simpa using h25)
+    trimScalar30 (q0 := 29) hm (by decide) (by simpa [SmallModAP.refMod] using h25)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h25 <;> decide)
       (ref29 m)
   else
     have h49 : SmallModAP.refMod q = 49 := by
       rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h9 h25 ⊢
-    trimScalar30 (q0 := 37) hm (by decide) (by simpa using h49)
+    trimScalar30 (q0 := 37) hm (by decide) (by simpa [SmallModAP.refMod] using h49)
       (by rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SmallModAP.refMod] at h49 <;> decide)
       (ref37 m)
 

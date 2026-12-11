@@ -332,6 +332,7 @@ private theorem prefix_extend {V p : ℕ} {g : ℕ → ℕ}
       have hdiv : (i + 1) / p = (j + 1) / p := by omega
       have hi1 := Nat.mul_div_cancel' hdvd_i
       have hj1 := Nat.mul_div_cancel' hdvd_j
+      have heqij : i + 1 = j + 1 := by rw [← hi1, ← hj1, hdiv]
       omega
     · intro j hj
       obtain ⟨hjr, hcpV⟩ := mem_filter.mp hj
