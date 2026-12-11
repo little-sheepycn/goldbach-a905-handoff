@@ -55,3 +55,9 @@
 
 - **`SharedScalars.lean`**：删掉 `scalarInput30` / `box*_1`（消除 105 GB `whnf` 爆内存），新增统一引理 `fromPrimePower1`（由 `PackedPower.base_vanish` + `packed_lt` 证明 `SP.eval (2^64) < (2^64)^n`，对小于或大于原 span 均成立），直接零 `whnf` 复用 `Q9Family.s1` / `Q25Family.s1` / `Q49Family.s1` 构建 `s17_1` / `s29_1` / `s37_1`。
 - **`CompositeBand.lean`**：补齐全部 9 个 A 线素数 `{11,13,17,19,23,29,31,37,41}` 的 SmallWindow 6 阶段掩码表 `km32/mm32 .. km1/mm1`（经脚本逐位验证 `route2Bool` 全 `true`，且 `km/mm < 2^(8*q)` 无重叠）。
+
+### 第 5 轮（Gemini task，A 线 q=11 全链路闭环：`AnalyticWheel` + `BridgeAndCheck` + `Checks19`）
+- 新增 `AnalyticWheel.lean`（覆盖全部 9 个 A 线素数 `{11,13,17,19,23,29,31,37,41}` 的 `errNum`/`endpointError`/`uniform`/`Rank30`/`Period30`，不修改 `Parameters.lean`）。
+- 新增 `BridgeAndCheck.lean`（`SharpPow4`/`NodeCert2`/`CellCheck2`/`CellPages2`/`JointClassGate2` + 内置 `SharedPins` 三速率覆盖；直接复用 `Task0ad539d` 的 `Table 9/25/49`，零 `RegistersExt` 依赖，直接对接 `AnalyticHigh.high3361` 输出 `3361` 界）。
+- 新增 `Checks19.lean`（`q = 11` 完整闭环：143 个 knot chunk、4565 页检查、10 个剩余类 `gate0..gate9` 与首个完整素数主定理 `Q11Checks.q11_3361`）。
+- 详见 `next-steps/Gemini task/Q11_CLOSE_GUIDE.md`。
