@@ -1,0 +1,79 @@
+✖ [18314/18315] Building Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraTrace (13s)
+trace: .> LEAN_PATH=/data/goldbach-work/lean/.lake/packages/Cli/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/batteries/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/Qq/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/aesop/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/proofwidgets/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/importGraph/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/plausible/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/mathlib/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/build/lib/lean /data/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /data/goldbach-work/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean -o /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.olean -i /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.ilean -c /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.c --setup /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.setup.json --json
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:523:12: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  p1t
+in the target expression
+  (if s1 = 2 then
+      (fun p1 =>
+            if s2 = 2 then
+              (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+                  false +
+                (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+--
+        false) =
+    ↑(weight t * x (divisor t) (index t))
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:524:12: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  p1t
+in the target expression
+  (if s1 = 2 then
+      (fun p1 =>
+            if s2 = 2 then
+              (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+                  false +
+                (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+--
+        false) =
+    ↑(weight t * x (divisor t) (index t))
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:525:16: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  p2t
+in the target expression
+  (if 2 = 2 then
+      (fun p1 =>
+            if s2 = 2 then
+              (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+                  false +
+                (fun p2 =>
+                    ↑((if tagOf p1 p2 (divisor t / 4) = divisor t ∧ True then weight t else 0) *
+                        x (tagOf p1 p2 (divisor t / 4)) (index t)))
+--
+        false) =
+    ↑(weight t * x (divisor t) (index t))
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:526:6: unsolved goals
+case inr.inr.false.false
+s1 s2 s3 t : ℕ
+hd : divisor t / 4 ∈ s3.divisors
+hj : index t < (divisor t / 4).totient
+x : ℕ → ℕ → ℕ
+p1t : Bool := decide ((divisor t / 2).mod 2 = 1)
+p2t : Bool := decide ((divisor t).mod 2 = 1)
+htag : divisor t = tagOf p1t p2t (divisor t / 4)
+hterm :
+  ∀ (p1 p2 : Bool),
+    (if tagOf p1 p2 (divisor t / 4) = divisor t ∧ index t = index t then weight t else 0) *
+        x (tagOf p1 p2 (divisor t / 4)) (index t) =
+--
+        else 0) =
+    ↑(weight t) * ↑(x (divisor t) (index t))
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:520:17: This simp argument is unused:
+  hterm
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:570:15: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AlgebraTrace.lean:570:26: `if_pos` has been deprecated: Use `ite_eq_left` instead
+

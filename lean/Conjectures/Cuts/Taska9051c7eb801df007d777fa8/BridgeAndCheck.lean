@@ -7,11 +7,9 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Parameters
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.GroupAll
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AnalyticHigh
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AnalyticWheel
-set_option maxRecDepth 131072
 
 namespace SmallModAP
 
-set_option maxRecDepth 1000000 in
 theorem node_eq_ref {q i : ℕ} (hm : Good q) :
     node q i = PrimePowerAP.Mesh.node (refMod q) i := by
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl

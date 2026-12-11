@@ -1,0 +1,13 @@
+/tmp/pi.log-✖ [19958/19959] Building Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck (167s)
+/tmp/pi.log-trace: .> LEAN_PATH=/data/goldbach-work/lean/.lake/packages/Cli/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/batteries/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/Qq/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/aesop/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/proofwidgets/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/importGraph/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/plausible/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/packages/mathlib/.lake/build/lib/lean:/data/goldbach-work/lean/.lake/build/lib/lean /data/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean /data/goldbach-work/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean -o /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.olean -i /data/goldbach-work/lean/.lake/build/lib/lean/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.ilean -c /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.c --setup /data/goldbach-work/lean/.lake/build/ir/Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.setup.json --json
+/tmp/pi.log:error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:14:8: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+/tmp/pi.log-warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:41:2: Try this: 
+/tmp/pi.log-  letI̵
+/tmp/pi.log-
+/tmp/pi.log-The goal is a proposition, so `let` is preferred over `letI`.
+/tmp/pi.log-The difference between `let` and `letI` is that `letI` inlines the value.
+/tmp/pi.log-But this is not relevant for proofs because of proof irrelevance.
+/tmp/pi.log-
+/tmp/pi.log-Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+/tmp/pi.log-warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean:257:19: this tactic is never executed
+/tmp/pi.log-
