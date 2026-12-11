@@ -538,6 +538,14 @@ private theorem paritySum_add (s : ℕ) (f g : Bool → ℤ) :
     paritySum s (fun p => f p + g p) = paritySum s f + paritySum s g := by
   unfold paritySum; split_ifs <;> ring
 
+private theorem paritySum_two {s : ℕ} (h : s = 2) (f : Bool → ℤ) :
+    paritySum s f = f false + f true := by
+  unfold paritySum; split_ifs <;> first | rfl | contradiction
+
+private theorem paritySum_other {s : ℕ} (h : s ≠ 2) (f : Bool → ℤ) :
+    paritySum s f = f false := by
+  unfold paritySum; split_ifs <;> first | rfl | contradiction
+
 private theorem expand30 {s1 s2 s3 : ℕ} (ts : List ℕ) (ok : Inside30 s1 s2 s3 ts) (x : ℕ → ℕ → ℕ) :
     (dot x ts : ℤ) = ∑ d ∈ s3.divisors, ∑ j ∈ range d.totient,
       paritySum s1 (fun p1 => paritySum s2 (fun p2 =>
@@ -566,23 +574,22 @@ theorem combined30_eq {s1 s2 s3 c : ℕ} (hs : ShapeAllowed s1 s2 s3) (hc : c < 
   apply sum_congr rfl; intro j hj
   have h := hw d hd ⟨j, mem_range.mp hj⟩
   dsimp only at h
-  unfold paritySum
   by_cases h1 : s1 = 2 <;> by_cases h2 : s2 = 2
-  · simp only [h1, h2, ite_true, ite_false]
+  · simp only [paritySum_two h1, paritySum_two h2]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h01 := h false true (Or.inl rfl) (Or.inr h2)
     have h10 := h true false (Or.inr h1) (Or.inl rfl)
     have h11 := h true true (Or.inr h1) (Or.inr h2)
     simp only [Nat.cast_mul]; rw [← h00, ← h01, ← h10, ← h11]; ring
-  · simp only [h1, h2, ite_true, ite_false]
+  · simp only [paritySum_two h1, paritySum_other h2]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h10 := h true false (Or.inr h1) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00, ← h10]; ring
-  · simp only [h1, h2, ite_true, ite_false]
+  · simp only [paritySum_other h1, paritySum_two h2]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     have h01 := h false true (Or.inl rfl) (Or.inr h2)
     simp only [Nat.cast_mul]; rw [← h00, ← h01]; ring
-  · simp only [h1, h2, ite_true, ite_false]
+  · simp only [paritySum_other h1, paritySum_other h2]
     have h00 := h false false (Or.inl rfl) (Or.inl rfl)
     simp only [Nat.cast_mul]; rw [← h00]; ring
 
@@ -656,19 +663,18 @@ theorem output30_eq {q k c : ℕ} (hq : SmallModAP.Good q) (hc : c < Group30.siz
       have hf := congrArg (fun P : ℤ[X] => P.eval (b : ℤ)) (trace_poly30 hq (table30 hq p1 p2 hp1 hp2 hdvd) hc k)
       simp only [eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C] at hf
       exact hf ▸ h1
-    unfold paritySum
     by_cases h1 : s1 q = 2 <;> by_cases h2 : s2 q = 2
-    · simp only [h1, h2, ite_true, ite_false]
+    · simp only [paritySum_two h1, paritySum_two h2]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact ((htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))).add
         ((htr true false (Or.inr h1) (Or.inl rfl)).add (htr true true (Or.inr h1) (Or.inr h2)))
-    · simp only [h1, h2, ite_true, ite_false]
+    · simp only [paritySum_two h1, paritySum_other h2]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr true false (Or.inr h1) (Or.inl rfl))
-    · simp only [h1, h2, ite_true, ite_false]
+    · simp only [paritySum_other h1, paritySum_two h2]
       simp_rw [sum_add_distrib, add_mul, sum_add_distrib]
       exact (htr false false (Or.inl rfl) (Or.inl rfl)).add (htr false true (Or.inl rfl) (Or.inr h2))
-    · simp only [h1, h2, ite_true, ite_false]
+    · simp only [paritySum_other h1, paritySum_other h2]
       exact htr false false (Or.inl rfl) (Or.inl rfl)
   have hdiag : (∑ d ∈ (s3 q).divisors, ∑ b' ∈ range (Group30.size q),
       paritySum (s1 q) (fun p1 => paritySum (s2 q) (fun p2 => entry30 (s2 q) (s3 q) p1 p2 d c b')) *

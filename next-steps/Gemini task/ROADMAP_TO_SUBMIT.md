@@ -80,3 +80,31 @@
 1. **冻结 `Parameters.lean`**：B/C 线新增定义一律放各自模块，避免触发全库重编。
 2. **禁止在大 packed Nat 上对 `Finset.sum` 做 `conv => rhs; whnf`**：标量层一律复用 `Q*Family.s1` + `decide +kernel`，避免重演 105 GB OOM。
 3. **优先用 `Nat.mod` 显式引理与 `rfl` 替换**：遇到 `Exact`（`.mod`）与 `%` 混用或依赖 `dite` 重写，直接用 `trans`/`symm` 与全称 `rintro ... rfl` 辅助引理，不与 `rw` / `generalize` 硬碰。
+
+---
+
+## 五、云端快验工作流与 Lean 4.36 实战避坑经验
+
+### 1. 云端 3 秒快验（避免为单条引理等待 171s 全量重编）
+对 `BridgeAndCheck.lean`（1,370 行，含 84 个 `SharedPins` tile）这类大文件，修改头部引理（如 `node_eq_ref`、`endpoints`）后，**先用 `--stdin` 秒验头部再跑全量 `lake build`**：
+```bash
+# 1) 先跑轻模块（~15s）
+lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraTrace
+
+# 2) 仅截取 BridgeAndCheck 前 45 行快验 node_eq_ref / endpoints（~3s）
+head -n 45 Conjectures/Cuts/Taska9051c7eb801df007d777fa8/BridgeAndCheck.lean | lake env lean --stdin
+
+# 3) 快验零错后再跑完整 BridgeAndCheck 与下游闭环
+lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraAll \
+           Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck \
+           Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11BaseFac \
+           Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Checks19
+```
+
+### 2. 已踩坑与标准写法清单（后续 A/B/C 线直接复用）
+1. **切勿把条件等式塞进 `simp only [h1, h2]`**：`by_cases h1 : s1 = 2` 后若写 `simp only [h1, ite_true]`，会把目标里 `positive30`/`entry30` 的参数 `s1` 一并改成字面量 `2`，导致与假设失配。统一抽局部展开引理（如 `paritySum_two` / `paritySum_other`），只重写目标算子、不污染外部参数。
+2. **禁止用裸 `rfl` 在 kernel 跨分支展开多路 `match` 函数（严禁靠 `maxRecDepth` 规避）**：`node_eq_ref` 这类对 `Good q` 的 9 路映射，应拆成顶层字面量引理并用 `by simp [node]` 走方程引理 `node.eq_*`，外层先 `rw [show refMod q = r by decide]` 再分发。
+3. **`Nat.mod` 与 `%` 语法隔离**：`Exact` 与 `combinedData30` 使用 `Nat.mod`，而 `Nat.mod_eq_of_lt` 与 `omega` 识别 `%`。遇 `rw` 失配时用显式 `have hmod : Nat.mod ... = ... := Nat.mod_eq_of_lt ...` + `trans`/`symm`；遇 `omega` 失配时先 `change` 转 `%`。
+4. **`simp only [hterm]` 顺序陷阱**：`simp` 会先将 `index t = index t` 化为 `True`，导致条件里含 `index t = index t` 的引理 `hterm` 匹配不到。先 `dsimp only` + `simp only [eq_self, and_true]`，引理前提直接写成化简后的最简形式。
+5. **依赖 `dite` 替换**：对 `combinedData30` 等依赖 `dite` 禁止直接 `rw` 或 `generalize`，统一用局部全称引理 + `rintro _ _ _ rfl rfl rfl` 同步替换。
+6. **`GRHHyp` 完整路径**：`GRHHyp` 位于 `Conjectures.Goldbach.GmUnsmoothPsiApAux.GRHHyp`，不在 `SmallModAP.AnalyticHigh` 下（B/C 线新建 `Checks*` 时直接沿用全限定名）。

@@ -10,21 +10,28 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AnalyticWheel
 
 namespace SmallModAP
 
+private theorem node_eq_ref11 (i : ℕ) : node 11 i = PrimePowerAP.Mesh.node 9 i := by simp [node]
+private theorem node_eq_ref13 (i : ℕ) : node 13 i = PrimePowerAP.Mesh.node 9 i := by simp [node]
+private theorem node_eq_ref17 (i : ℕ) : node 17 i = PrimePowerAP.Mesh.node 9 i := by simp [node]
+private theorem node_eq_ref19 (i : ℕ) : node 19 i = PrimePowerAP.Mesh.node 25 i := by simp [node]
+private theorem node_eq_ref23 (i : ℕ) : node 23 i = PrimePowerAP.Mesh.node 25 i := by simp [node]
+private theorem node_eq_ref29 (i : ℕ) : node 29 i = PrimePowerAP.Mesh.node 25 i := by simp [node]
+private theorem node_eq_ref31 (i : ℕ) : node 31 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
+private theorem node_eq_ref37 (i : ℕ) : node 37 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
+private theorem node_eq_ref41 (i : ℕ) : node 41 i = PrimePowerAP.Mesh.node 49 i := by simp [node]
+
 theorem node_eq_ref {q i : ℕ} (hm : Good q) :
     node q i = PrimePowerAP.Mesh.node (refMod q) i := by
-  have h1 (r : ℕ) (hr : refMod q = r) (hn : node q i = PrimePowerAP.Mesh.node r i) :
-      node q i = PrimePowerAP.Mesh.node (refMod q) i := by
-    rw [hr]; exact hn
   rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact h1 9 rfl rfl
-  · exact h1 9 rfl rfl
-  · exact h1 9 rfl rfl
-  · exact h1 25 rfl rfl
-  · exact h1 25 rfl rfl
-  · exact h1 25 rfl rfl
-  · exact h1 49 rfl rfl
-  · exact h1 49 rfl rfl
-  · exact h1 49 rfl rfl
+  · rw [show refMod 11 = 9 by decide]; exact node_eq_ref11 i
+  · rw [show refMod 13 = 9 by decide]; exact node_eq_ref13 i
+  · rw [show refMod 17 = 9 by decide]; exact node_eq_ref17 i
+  · rw [show refMod 19 = 25 by decide]; exact node_eq_ref19 i
+  · rw [show refMod 23 = 25 by decide]; exact node_eq_ref23 i
+  · rw [show refMod 29 = 25 by decide]; exact node_eq_ref29 i
+  · rw [show refMod 31 = 49 by decide]; exact node_eq_ref31 i
+  · rw [show refMod 37 = 49 by decide]; exact node_eq_ref37 i
+  · rw [show refMod 41 = 49 by decide]; exact node_eq_ref41 i
 
 theorem endpoints {q : ℕ} (hm : Good q) :
     node q 0 ≤ 1000000000000 ∧ threshold q ≤ node q (cellCount q) ∧
@@ -323,8 +330,8 @@ private theorem compare_bounds2 {h D r C l u lo hi v w : ℝ}
   have pos : 0 < h * C * D := by positivity
   have l1 := mul_le_mul_of_nonneg_left vl (show 0 ≤ h * C by positivity)
   have l2 := mul_le_mul_of_nonneg_left wu (show 0 ≤ h * C by positivity)
-  have eq1 : (u / h - (l * r) / C) * (h * C * D) = (u * C - l * r * h) * D := by field_simp <;> ring
-  have eq2 : (l / h + (l * r) / C) * (h * C * D) = (l * C + l * r * h) * D := by field_simp <;> ring
+  have eq1 : (u / h - (l * r) / C) * (h * C * D) = (u * C - l * r * h) * D := by field_simp
+  have eq2 : (l / h + (l * r) / C) * (h * C * D) = (l * C + l * r * h) * D := by field_simp
   constructor
   · apply (le_of_mul_le_mul_right · pos); rw [eq1]; linarith only [l1, t1]
   · apply (le_of_mul_le_mul_right · pos); rw [eq2]; linarith only [l2, t2]

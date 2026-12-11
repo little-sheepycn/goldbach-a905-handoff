@@ -102,3 +102,14 @@
    - 文件数 `21 / 64`，总大小 `1.08 MiB / 8.00 MiB`。
    - 零 `sorry / admit / axiom / native_decide / unsafe`，零 `Task4965` 残留或错误 `GRHHyp` 引用。
    - 记注未被引用的本地模块：`RegistersExt.lean`（363.6 KiB，暂留待 C 线 `q = 3` 确认是否需要超过 `9.5e12` 的寄存器表）与 `MeshRate.lean`（1.7 KiB，后续总装前可确认清理）。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`7435252`）
+
+1. **`AlgebraTrace.lean` 整体性修复（解决 576/584/663/670 同源问题）**：
+   - 新增两条通用引理 `paritySum_two`（`s = 2 → paritySum s f = f false + f true`）与 `paritySum_other`（`s ≠ 2 → paritySum s f = f false`）。
+   - `combined30_eq` 与 `output30_eq` 全部改用 `simp only [paritySum_two/other ...]`，只展开 `paritySum` 而不把 `h1/h2` 泄漏进 `positive30`/`negative30`/`entry30` 的参数，彻底消除 `entry30 (s2 q)` vs `entry30 2` 失配与弃用警告。
+2. **`BridgeAndCheck.lean` 整体性修复（解决 `node_eq_ref` kernel 递归 + 清掉 326/327 警告）**：
+   - 拆为 9 条独立顶层引理 `node_eq_ref11..41`（用 `by simp [node]` 走方程引理 `node.eq_*`，彻底避免裸 `rfl` 在 kernel 展开 `node`/`Mesh.node`），`node_eq_ref` 内先 `rw [show refMod q = r by decide]` 再分发，全程零 `maxRecDepth`。
+   - 清理 `compare_bounds2` 第 326/327 行多余的 `<;> ring` 警告。
