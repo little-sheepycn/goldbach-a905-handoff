@@ -574,3 +574,24 @@ Maximum resident set size: 14,271,084 KB ≈ 13.6 GiB
 
 - `next-steps/deepseek-opencode/logs/q11base_2110.log`
 - `next-steps/deepseek-opencode/logs/bridge_decouple_2110.log`
+
+---
+
+# 21:15 更新：`Q11Fac` 最终峰值 66.8 GB（通过但超 CI 4×）
+
+```
+✔ Built ...Q11Fac (155 s)
+Elapsed: 2:39.87
+Maximum resident set size: 66,816,836 KB ≈ 63.7 GiB
+Q11FAC EXIT 0
+```
+
+结论：
+- `Q11Fac` **逻辑上编译通过**（155 s < 30 min），但 **RSS 66.8 GB**，远超 CI 16 GiB；
+- `Q11Base` 11 s / 13.6 GiB ✅（余量很小）；
+- `BridgeAndCheck` 仍 30 GB / 200 s+（`endpoints` 的 `decide +kernel`）。
+
+**下一步建议（Q11Fac）**：把 24 个 box 按顺序拆成 4–6 个模块
+（例如 `Q11FacA/B/C/D`，每个 4–6 个 box，后一个 import 前一个），
+让单文件器堆峰值降到 ~11–17 GB；文件预算仍充足（当前约 27/64）。
+或把每个 `conv => rhs; whnf` 改成按 chunk 分段求值。
