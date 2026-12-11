@@ -595,3 +595,40 @@ Q11FAC EXIT 0
 （例如 `Q11FacA/B/C/D`，每个 4–6 个 box，后一个 import 前一个），
 让单文件器堆峰值降到 ~11–17 GB；文件预算仍充足（当前约 27/64）。
 或把每个 `conv => rhs; whnf` 改成按 chunk 分段求值。
+
+---
+
+# 21:30 验证：Q11Fac 5 路拆分结果 + BridgeAndCheck 仍慢
+
+## `Q11Fac*` 5 个模块全部编译通过，但峰值分化明显
+
+| 模块 | 时间 | 峰值 RSS | 16 GiB 预算 |
+|---|---:|---:|---|
+| `Q11FacD1` | 22.0 s | **14.0 GB** | ✅ |
+| `Q11FacB0D5a` | 62.3 s | **46.5 GB** | ❌ |
+| `Q11FacB0D5b` | 28.9 s | **21.2 GB** | ❌ |
+| `Q11FacB1D5a` | 73.1 s | **40.9 GB** | ❌ |
+| `Q11FacB1D5b` | 29.1 s | **19.1 GB** | ❌ |
+
+结论：`D1` 已达标；`D5` 的 6 个 box（12 lanes）仍太重。
+建议把每个 `D5` 命名空间按 **每 2–3 个 box 一个文件**再拆
+（`box2..4` → 约 20–23 GB；`box5..7` → 约 10–12 GB），
+或直接把 6 个 box 各自拆成单独文件（每文件约 7–9 GB）。
+文件预算：当前 31/64，再拆 8–10 个仍有余量。
+
+## `BridgeAndCheck` 仍然不是秒级
+
+- `lake build ...BridgeAndCheck`：**25.8 GB / 76 s**（仍高于 16 GiB）；
+- `head -n 155` + `profiler` 快验在 **180 s 超时仍无输出**（HEX EXIT 124），说明
+  `endpoints11..41` 是第一个慢声明，profiler 还没来得及打印下一条。
+- 结论：`TileEdges.quick` 重写仍未把 kernel 求值压到秒级。
+
+**建议（结构性，非 maxRecDepth）**：
+1. 不再用 `decide +kernel` 算 `endpoints`；用 `params_a905_raw.json` 的
+   `topNode`/`threshold` 字面量，配合 `norm_num`/`rfl`（或用 `Mesh.endpoints`
+   的已证结果 + 单调性）证明数值不等式；
+2. 或把 9 个 `endpoints` 各拆独立文件，单文件只含一个 q（先测 q=11 的峰值，
+   若仍 >16 GB 则方案 1 是唯一出路）。
+
+## 日志
+- `next-steps/deepseek-opencode/logs/q11fac_split_2130.log`
