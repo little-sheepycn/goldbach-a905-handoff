@@ -367,3 +367,29 @@ theorem node_eq_ref {q i : ℕ} (hm : Good q) :
 ## 当前 `AlgebraTrace` 状态（同上一条）
 
 `576/584` 的 `entry30` vs `coeff30`、`663/670` 的 `entry30 (s2 q)` vs `entry30 2`。
+
+---
+
+# 20:15 更新（`fix-at-bc3.patch` 验证中）
+
+## 已通过
+
+- ✅ `AlgebraTrace`：`Build completed successfully (18315 jobs)`
+- ✅ `AlgebraAll`：`Build completed successfully (18317 jobs)`，2.6 s
+- ✅ `AlgebraFactor` / `SharedScalars` / `AnalyticWheel` / `CompositeBand` / `Q11Blocks`
+
+## 仍在编译（无报错，但内存/时间偏高）
+
+- `Q11BaseFac`：约 **51.7 GB RSS / 742 s** 仍未结束
+- `BridgeAndCheck`：约 **29.8 GB RSS / 843 s** 仍未结束
+
+两者都超过 CI 的 **16 GB** 预算，属于提交前必须处理的风险（不是逻辑错误）。
+后续建议：
+1. `Q11BaseFac` 按 `box2..box7` 拆成 2–3 个文件或按 `conv whnf` 分组；
+2. `BridgeAndCheck` 的 `SharedPins` tile 表可按速率/模数拆分，避免单文件 30 GB；
+3. 若云端能完成，先记录实际峰值，再决定拆分粒度。
+
+## 待这两个通过后
+
+- `Checks19`（依赖 `Q11BaseFac` + `BridgeAndCheck`）
+- `Q11Checks.q11_3361` 首闭环
