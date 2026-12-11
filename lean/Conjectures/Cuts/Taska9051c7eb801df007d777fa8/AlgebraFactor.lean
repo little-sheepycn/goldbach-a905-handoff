@@ -1,7 +1,7 @@
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraCyclo
 
 namespace SmallModAP.FactorCyclo30
-open Finset Polynomial PrimePowerAP PrimePowerAP.ClassProduct PrimePowerAP.ComponentCyclo
+open Finset Polynomial PrimePowerAP PrimePowerAP.Packing PrimePowerAP.ClassProduct PrimePowerAP.ComponentCyclo
 open PrimePowerAP.FactorMixer PrimePowerAP.FactorBasis PrimePowerAP.IntegerMixer
 open PrimePowerAP.FactorMachine PrimePowerAP.FactorCyclo
 open SmallModAP.Group30 SmallModAP.PackedPower30 SmallModAP.ScalarLayers30 SmallModAP.ClassProduct30
@@ -77,91 +77,58 @@ theorem eval30_add {q d r : ℕ} {p1 p2 : Bool} (hq : SmallModAP.Good q) (A : Ta
   rw [signedPoly30_add hq A hr a b]
   simp only [eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C]
 
-private def packFin (w : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | x :: xs => x + (packFin w xs <<< w)
+def packFinAux (s : ℕ) {h : ℕ} (f : Fin h → ℕ) : (k : ℕ) → k ≤ h → ℕ
+  | 0, _ => 0
+  | k + 1, hk => packFinAux s f k (by omega) + (f ⟨k, hk⟩ <<< (s * k))
 
-private def unpackFin (w i x : ℕ) : ℕ :=
-  Nat.land (Nat.shiftRight x (w * i)) ((1 <<< w) - 1)
+def packFin (s : ℕ) {h : ℕ} (f : Fin h → ℕ) : ℕ := packFinAux s f h (le_refl h)
+def unpackFin (s r w : ℕ) : ℕ := (w >>> (s * r)) &&& ((1 <<< s) - 1)
 
-private theorem unpackFin_packFin_list (w : ℕ) (xs : List ℕ) (hfit : ∀ x ∈ xs, x < 2 ^ w) :
-    ∀ i (hi : i < xs.length), unpackFin w i (packFin w xs) = xs[i] := by
-  induction xs with
-  | nil => intro i hi; simp at hi
-  | cons x xs ih =>
-    intro i hi
-    have hx : x < 2 ^ w := hfit x List.mem_cons_self
-    have hxs : ∀ y ∈ xs, y < 2 ^ w := fun y hy => hfit y (List.mem_cons_of_mem x hy)
-    cases i with
-    | zero =>
-      unfold unpackFin packFin
-      rw [Nat.mul_zero, Nat.shiftRight_zero, Nat.one_shiftLeft, Nat.land_eq_mod, Nat.shiftLeft_eq,
-        Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hx]; rfl
-    | succ k =>
-      have hk : k < xs.length := by simpa using hi
-      unfold unpackFin packFin
-      rw [Nat.mul_succ, Nat.add_comm (w * k) w, ← Nat.shiftRight_add, Nat.shiftRight_eq_div_pow,
-        Nat.shiftLeft_eq, Nat.add_mul_div_right _ _ (Nat.two_pow_pos w), Nat.div_eq_of_lt hx, Nat.zero_add]
-      exact ih hxs k hk
+theorem packFinAux_eq (s : ℕ) {h : ℕ} (f : Fin h → ℕ) (k : ℕ) (hk : k ≤ h) :
+    packFinAux s f k hk = packed s k (fun i => if hi : i < h then f ⟨i, hi⟩ else 0) := by
+  induction k with
+  | zero => simp [packFinAux, PrimePowerAP.WordOps.packed, PrimePowerAP.Packing.word]
+  | succ k ih =>
+    rw [packFinAux, ih (by omega)]
+    simp only [PrimePowerAP.WordOps.packed, PrimePowerAP.Packing.word, Finset.sum_range_succ, dite_eq_left (by omega : k < h), Nat.shiftLeft_eq, pow_mul]
 
-private theorem unpackFin_packFin {n : ℕ} (w : ℕ) {f : Fin n → ℕ} (hfit : ∀ r, f r < 2 ^ w) (r : Fin n) :
-    unpackFin w r.val (packFin w (List.ofFn f)) = f r := by
-  have h := unpackFin_packFin_list w (List.ofFn f) (by intro x hx; obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hx; exact hfit j)
-    r.val (by simp)
-  simpa using h
+theorem unpackFin_packFin {s h : ℕ} (f : Fin h → ℕ)
+    (hfit : ∀ r : Fin h, f r < 2 ^ s) (r : Fin h) :
+    unpackFin s r.val (packFin s f) = f r := by
+  rw [packFin, packFinAux_eq]
+  have hf : ∀ i < h, (if hi : i < h then f ⟨i, hi⟩ else 0) < 2 ^ s := by
+    intro i hi; simp only [dite_eq_left hi]; exact hfit ⟨i, hi⟩
+  have h1 := Packing.lane_word s h _ hf r.isLt
+  simp only [dite_eq_left r.isLt] at h1
+  unfold unpackFin
+  rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod]
+  exact h1
 
-private theorem read_reverse_ofFn {n : ℕ} (f : ℕ → ℕ) (i : ℕ) :
-    IntegerMachine.read (List.ofFn (fun k : Fin n => f (n - 1 - k.val))).reverse i = if i < n then f i else 0 := by
-  unfold IntegerMachine.read
-  by_cases hi : i < n
-  · have hlen : (List.ofFn (fun k : Fin n => f (n - 1 - k.val))).reverse.length = n := by simp
-    rw [List.getElem?_eq_getElem (by omega), List.getElem_reverse]
-    simp [hi]; congr 1; omega
-  · rw [List.getElem?_eq_none (by simp; omega)]; simp [hi]
-
-private theorem collect_read {n : ℕ} {f : ℕ → ℕ} {next : (ℕ → ℕ) → ℕ} :
-    IntegerMachine.collect f (fun xs => next (IntegerMachine.read xs)) n [] =
-      next (fun i => if i < n then f i else 0) := by
-  have hgen : ∀ k acc,
+private theorem collect_read {f : ℕ → ℕ} {h : ℕ} {α : Type} (next : (ℕ → ℕ) → α) :
+    IntegerMachine.collect f (fun xs => next (IntegerMachine.read xs)) h [] =
+      next (fun i => if i < h then f i else 0) := by
+  have hcoll (k : ℕ) (acc : List ℕ) :
       IntegerMachine.collect f (fun xs => next (IntegerMachine.read xs)) k acc =
-        next (IntegerMachine.read ((List.ofFn (fun j : Fin k => f (k - 1 - j.val))).reverse ++ acc)) := by
-    intro k; induction k with
-    | zero => intro acc; simp [IntegerMachine.collect]
-    | succ m ih =>
-      intro acc
-      simp only [IntegerMachine.collect, ih]
-      congr 2
-      have h1 : (List.ofFn (fun j : Fin (m + 1) => f (m - j.val))).reverse =
-          (List.ofFn (fun j : Fin m => f (m - 1 - j.val))).reverse ++ [f m] := by
-        apply List.ext_getElem
-        · simp
-        · intro i h1 h2
-          simp only [List.getElem_reverse, List.length_ofFn, List.getElem_ofFn, List.getElem_append]
-          split_ifs with hlt
-          · simp only [List.getElem_reverse, List.length_ofFn, List.getElem_ofFn]; congr 1; omega
-          · simp only [List.length_reverse, List.length_ofFn] at hlt ⊢
-            have : i = m := by omega
-            subst this; simp
-      rw [h1, List.append_assoc]; rfl
-  rw [hgen n [], List.append_nil]
-  congr 1; funext i; exact read_reverse_ofFn f i
-
-private theorem init_valid30 {q d k : ℕ} (hq : SmallModAP.Good q) (p1 p2 : Bool)
-    (hp1 : ValidParity (s1 q) p1) (hp2 : ValidParity (s2 q) p2) (hd : d ∣ s3 q)
-    (first : Rows30 q 1) (hk : 1 ≤ k) (j : ℕ) (hj : j < d.totient) :
-    ((if j < d.totient then initialWord30 hq p1 p2 hp1 hp2 hd first j else 0 : ℕ) : ℤ) ≡
-      evaluation30 (table30 hq p1 p2 hp1 hp2 hd) 1 j [ZMOD (period30 q k : ℤ)] := by
-  have small : bits30 q k ≤ bits30 q 1 := Nat.mul_le_mul_left (SmallModAP.width q) (span30_le hk)
-  have div : period30 q k ∣ period30 q 1 := Nat.mul_dvd_mul_left _ (pow_dvd_pow 2 small)
-  rw [ite_eq_left hj, initialWord30_eq]
-  exact (FactorMixer.normalized_congr (period30_pos hq 1) _).of_dvd (by exact_mod_cast div)
+        next (IntegerMachine.read ((List.range k).map f ++ acc)) := by
+    induction k generalizing acc with
+    | zero => rfl
+    | succ k ih =>
+      rw [IntegerMachine.collect, IntegerMachine.force_eq, ih]
+      simp only [List.range_succ, List.map_append, List.map_cons, List.map_nil, List.append_assoc,
+        List.cons_append, List.nil_append]
+  rw [hcoll, List.append_nil]
+  congr 1; funext i
+  unfold IntegerMachine.read
+  by_cases hi : i < h
+  · simp [hi]
+  · rw [List.getElem?_eq_none (by simp; omega)]; simp [hi]
 
 noncomputable def packedOutputsFrom1 {q d : ℕ} (hq : SmallModAP.Good q) (p1 p2 : Bool)
     (hp1 : ValidParity (s1 q) p1) (hp2 : ValidParity (s2 q) p2) (hd : d ∣ s3 q)
     (first : Rows30 q 1) : ℕ :=
   IntegerMachine.collect (initialWord30 hq p1 p2 hp1 hp2 hd first) (fun xs =>
     FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q 2) true
-      (IntegerMachine.read xs) (IntegerMachine.read xs) (fun f => packFin (bits30 q 2 + 6) (List.ofFn f))) d.totient []
+      (IntegerMachine.read xs) (IntegerMachine.read xs) (packFin (bits30 q 2 + 6))) d.totient []
 
 noncomputable def fromPackedFrom1 {q d : ℕ} (hq : SmallModAP.Good q) (p1 p2 : Bool)
     (hp1 : ValidParity (s1 q) p1) (hp2 : ValidParity (s2 q) p2) (hd : d ∣ s3 q)
@@ -178,14 +145,14 @@ noncomputable def fromPackedFrom1 {q d : ℕ} (hq : SmallModAP.Good q) (p1 p2 : 
       rw [pow_add, Nat.mul_comm (2 ^ bits30 q 2)]
       exact Nat.mul_lt_mul_of_pos_right hsz6 (Nat.two_pow_pos _)
     have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q 2) g g (sq := true)
-      (fun _ => rfl) (fun f => packFin (bits30 q 2 + 6) (List.ofFn f))
+      (fun _ => rfl) (packFin (bits30 q 2 + 6))
     have hfit (j : Fin d.totient) :
         FactorMixer.normalized (FactorMixer.modulus (Group30.size q) (bits30 q 2))
           (IntegerMixer.coordinate d.totient M.H j.val (fun i => (g i : ℤ)) (fun i => (g i : ℤ))) <
             2 ^ (bits30 q 2 + 6) :=
       (FactorMixer.normalized_lt (period30_pos hq 2) _).trans hper
     rw [checked, packedOutputsFrom1,
-      collect_read (next := fun f => FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q 2) true f f (fun f => packFin (bits30 q 2 + 6) (List.ofFn f))),
+      collect_read (next := fun f => FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q 2) true f f (packFin (bits30 q 2 + 6))),
       hrun, unpackFin_packFin _ hfit r]
     apply (FactorMixer.normalized_congr (period30_pos hq 2) _).trans
     rw [show (2 : ℕ) = 1 + 1 by rfl, ← eval30_add hq A r.isLt 1 1, planOf_H hq hd]
@@ -198,7 +165,7 @@ noncomputable def packedOutputs1With {q d b : ℕ} {p1 p2 : Bool}
     (first : Rows30 q 1) (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b) : ℕ :=
   IntegerMachine.collect (initialWord30 hq p1 p2 hp1 hp2 hd first) (fun xs =>
     FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (1 + b)) false
-      (IntegerMachine.read xs) (FactorBasis.extend v.data) (fun f => packFin (bits30 q (1 + b) + 6) (List.ofFn f))) d.totient []
+      (IntegerMachine.read xs) (FactorBasis.extend v.data) (packFin (bits30 q (1 + b) + 6))) d.totient []
 
 noncomputable def fromPacked1With {q d b : ℕ} {p1 p2 : Bool}
     {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
@@ -217,14 +184,14 @@ noncomputable def fromPacked1With {q d b : ℕ} {p1 p2 : Bool}
       rw [pow_add, Nat.mul_comm (2 ^ bits30 q (1 + b))]
       exact Nat.mul_lt_mul_of_pos_right hsz6 (Nat.two_pow_pos _)
     have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (1 + b)) g (FactorBasis.extend v.data) (sq := false)
-      (fun h => Bool.noConfusion h) (fun f => packFin (bits30 q (1 + b) + 6) (List.ofFn f))
+      (fun h => Bool.noConfusion h) (packFin (bits30 q (1 + b) + 6))
     have hfit (j : Fin d.totient) :
         FactorMixer.normalized (FactorMixer.modulus (Group30.size q) (bits30 q (1 + b)))
           (IntegerMixer.coordinate d.totient M.H j.val (fun i => (g i : ℤ))
             (fun i => (FactorBasis.extend v.data i : ℤ))) < 2 ^ (bits30 q (1 + b) + 6) :=
       (FactorMixer.normalized_lt (period30_pos hq (1 + b)) _).trans hper
     rw [checked, packedOutputs1With,
-      collect_read (next := fun f => FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (1 + b)) false f (FactorBasis.extend v.data) (fun f => packFin (bits30 q (1 + b) + 6) (List.ofFn f))),
+      collect_read (next := fun f => FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (1 + b)) false f (FactorBasis.extend v.data) (packFin (bits30 q (1 + b) + 6))),
       hrun, unpackFin_packFin _ hfit r]
     apply (FactorMixer.normalized_congr (period30_pos hq (1 + b)) _).trans
     rw [← eval30_add hq A r.isLt 1 b, planOf_H hq hd]
@@ -236,7 +203,7 @@ noncomputable def packedOutputs2 {q d a b : ℕ} {p1 p2 : Bool}
     (u : Layer30 (table30 hq p1 p2 hp1 hp2 hd) a) (v : Layer30 (table30 hq p1 p2 hp1 hp2 hd) b)
     (sq : Bool) : ℕ :=
   FactorMachine.run (IntegerMachineProof.erase (planOf hq hd)) (Group30.size q) (bits30 q (a + b)) sq
-    (FactorBasis.extend u.data) (FactorBasis.extend v.data) (fun f => packFin (bits30 q (a + b) + 6) (List.ofFn f))
+    (FactorBasis.extend u.data) (FactorBasis.extend v.data) (packFin (bits30 q (a + b) + 6))
 
 noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
     {hp1 : ValidParity (s1 q) p1} {hp2 : ValidParity (s2 q) p2}
@@ -255,7 +222,7 @@ noncomputable def fromPacked2 {q d a b : ℕ} {p1 p2 : Bool}
       rw [pow_add, Nat.mul_comm (2 ^ bits30 q (a + b))]
       exact Nat.mul_lt_mul_of_pos_right hsz6 (Nat.two_pow_pos _)
     have hrun := FactorMixer.run_eq M (size_pos hq) (bits30 q (a + b))
-      (FactorBasis.extend u.data) (FactorBasis.extend v.data) (sq := sq) hsq (fun f => packFin (bits30 q (a + b) + 6) (List.ofFn f))
+      (FactorBasis.extend u.data) (FactorBasis.extend v.data) (sq := sq) hsq (packFin (bits30 q (a + b) + 6))
     have hfit (j : Fin d.totient) :
         FactorMixer.normalized (FactorMixer.modulus (Group30.size q) (bits30 q (a + b)))
           (IntegerMixer.coordinate d.totient M.H j.val

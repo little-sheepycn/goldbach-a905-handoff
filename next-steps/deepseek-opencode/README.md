@@ -67,3 +67,25 @@
 - `make_cycloalg.py`：生成 `CycloAlg.lean`（扩展 Supported/height/lowerCoeff，含 d=36,40）；
 - `scripts/fix_algebra.py`：生成后修正 `diagonal30`、`TraceMachine.difference`、`packFin` 包装；
 - `scripts/split_algebra.py`：把 `AlgebraAll` 拆成 `AlgebraCyclo/AlgebraFactor/AlgebraTrace`。
+
+## 5. 16:55 追加：`FactorCyclo30` 的 packFin 迁移试验（未完成）
+
+尝试把旧版 list 基 `packFin` 换成当前 `AlgebraC2Cm` 的 Fin 基实现：
+
+- 已用 `scripts/fix_factor.py` 把 `packFinAux/packFin/unpackFin/unpackFin_packFin/collect_read`
+  整块替换为 `CompositeAP.FactorCyclo2` 风格的当前实现，并把 consume 恢复成
+  `(packFin (bits…))`（Fin 基，与 `FactorMachine.run` 类型匹配）。
+- 仍剩 8 处错误：
+  1. `packFinAux_eq` 里的 `simp` 对 `PrimePowerAP.WordOps.packed` / `PrimePowerAP.Packing.word`
+     的展开仍不干净（`unsolved goals`）；
+  2. `initialWord30_eq` 的 `TraceMachine.difference_eq` 重写模式不匹配；
+  3. `packedOutputsFrom1/1With` 的 `rw [collect_read …]` 模式不匹配；
+  4. 结尾 `failed to synthesize instance`（`NeZero`/`Fin` 类）。
+- **建议**：不要继续在旧文件上打补丁；直接 import
+  `Conjectures.Cuts.Task1e6f865cb896baafce502f88.AlgebraC2Cm`，用
+  `CompositeAP.FactorCyclo2.packFin/unpackFin/unpackFin_packFin/collect_read`
+  为模板重写 `FactorCyclo30` 的层推进（约 300 行），或按当前
+  `PrimePowerAP.FactorCyclo` 的 `initialCached/fromSamples` 架构重写。
+
+> 当前 `AlgebraFactor.lean` / `AlgebraTrace.lean` 已同步到仓库供参考；它们**未编译通过**，
+> 不影响已通过的 `CycloAlg` 与 `AlgebraCyclo`。
