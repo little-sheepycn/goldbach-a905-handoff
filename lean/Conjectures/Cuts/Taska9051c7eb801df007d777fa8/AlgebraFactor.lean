@@ -438,10 +438,10 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
       rw [IntegerMachine.force_eq, TraceIdentities.difference_eq hDhpos, Nat.mul_assoc M.den h]
       apply (FactorMixer.normalized_congr hDPpos _).trans
       simp only [Nat.cast_zero, sub_zero]
-      change ((if sq then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
+      change ((if sq = true then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
                else polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0 : ℕ) : ℤ) ≡ _ [ZMOD _]
       have hprod_eq :
-          (if sq then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
+          (if sq = true then polyEvalNat fu t d.totient 0 * polyEvalNat fu t d.totient 0
            else polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0) =
           polyEvalNat fu t d.totient 0 * polyEvalNat fv t d.totient 0 := by
         cases sq
@@ -449,7 +449,8 @@ noncomputable def fromSampleProds30 {q d a b : ℕ} {p1 p2 : Bool}
         · have hveq : FactorBasis.extend u.data = FactorBasis.extend v.data := hsq rfl
           have hfuv : fu = fv := by funext i; dsimp [fu, fv]; rw [hveq]
           simp [hfuv]
-      rw [hprod_eq, polyEvalNat_eq, polyEvalNat_eq, Nat.zero_mul, Nat.zero_add, Nat.zero_mul, Nat.zero_add]
+      rw [hprod_eq]
+      simp only [polyEvalNat_eq, Nat.zero_mul, Nat.zero_add, Nat.mul_zero, Nat.add_zero]
       simp only [Nat.cast_mul, Nat.cast_sum, Nat.cast_pow]
       rfl
     let pos := IntegerMixer.sumWords (M.up r.val) (IntegerMachine.read ps) M.samples 0
