@@ -1,0 +1,9 @@
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/Q11BaseFac.lean:256:26: (kernel) the kernel refused a `Nat` numeral because its size exceeds the maximum; increase the LEAN_NAT_MAX_SIZE environment variable to allow it
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/Q11BaseFac.lean:256:26: (kernel) the kernel refused a `Nat` numeral because its size exceeds the maximum; increase the LEAN_NAT_MAX_SIZE environment variable to allow it
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/Q11BaseFac.lean:262:26: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/Q11BaseFac.lean:268:26: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+error: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/Q11BaseFac.lean:274:26: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+Some required targets logged failures:
+- Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11BaseFac
+error: build failed
+Q11F EXIT 1

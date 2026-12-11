@@ -393,3 +393,55 @@ theorem node_eq_ref {q i : ℕ} (hm : Good q) :
 
 - `Checks19`（依赖 `Q11BaseFac` + `BridgeAndCheck`）
 - `Q11Checks.q11_3361` 首闭环
+
+---
+
+# 20:25 更新：Q11BaseFac kernel 递归，BridgeAndCheck 超时
+
+## 已通过
+
+- ✅ `AlgebraTrace`（18315 jobs）
+- ✅ `AlgebraAll`（2.6 s）
+
+## `Q11BaseFac.lean`：kernel deep recursion（3 处）
+
+```
+error: Q11BaseFac.lean:262:26: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` ...
+error: Q11BaseFac.lean:268:26: ...
+error: Q11BaseFac.lean:274:26: ...
+```
+对应：
+```lean
+box3 : {v // v = packedOutputs1With hq hd Q11Base.c1 layer2} := by
+  refine ⟨?v, ?c⟩; case c => conv => rhs; whnf
+box4 : ... packedOutputs2 hq hd layer2 layer2 true ...
+box5 : ... packedOutputs2 hq hd layer2 layer3 false ...
+```
+`box2` 已过；`box3/4/5` 的 `conv => rhs; whnf` 在 kernel 检查时递归过深。
+注意：文件已有 `set_option maxRecDepth 65536`，仍不够；**按红线不能继续加 maxRecDepth。**
+
+**结构性修法建议**：
+1. 不要对完整 `packedOutputs*` 做 `conv rhs whnf`；把 packed word 按 **chunk** 切分
+   （与 C 线 `L = 2^22/2^23` 同一思路），逐块 `whnf` 后用 `append` 引理拼回；
+2. 或改成显式 `decide +kernel` 的小步引理（例如先证 `FactorMachine.run` 的单步等式，
+   再 `trans` 拼接），避免一次性展开整条递归；
+3. 每个 box 拆成独立文件**不会**降低单条声明的递归深度，除非同时做 1/2 的切分。
+
+## `BridgeAndCheck.lean`：2400 s 超时（无报错）
+
+```
+BC EXIT 124
+```
+- 日志里 `grep -c "^error"` = 0，说明不是类型错误，而是**单个声明耗时/内存失控**；
+- 峰值约 30 GB，远超 CI 16 GB 与 30 min 预算；
+- 最可能的位置：`SharedPins` 的 `pins_of_tiles`/`decide +kernel`，或 `endpoints` 的 `decide +kernel`。
+
+**建议**：
+1. 用 `set_option profiler true` 重编一次，定位到具体声明；
+2. 把 `SharedPins` 按速率拆成 3 个文件（`pins19/pins18/pins17`），每文件只含一组 tile；
+3. 若 `endpoints` 的 `decide +kernel` 是瓶颈，改成 9 条字面量引理（每 q 一条）。
+
+## 日志
+
+- `next-steps/deepseek-opencode/logs/q11basefac_2025.log`
+- `next-steps/deepseek-opencode/logs/bridge_timeout_2025.log`

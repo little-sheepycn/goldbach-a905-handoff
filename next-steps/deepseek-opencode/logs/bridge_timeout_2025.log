@@ -1,0 +1,36 @@
+ tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:141:92: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:141:96: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:523:100: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:524:79: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:1544:52: This simp argument is unused:
+  window
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [SmallWindow.digit, indicator, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Conjectures/Cuts/Task1e6f865cb896baafce502f88/BridgeAndCheck.lean:1613:16: Variable name `q` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _q
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [19956/19959] Replayed Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AnalyticWheel
+warning: Conjectures/Cuts/Taska9051c7eb801df007d777fa8/AnalyticWheel.lean:350:62: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+BC EXIT 124
