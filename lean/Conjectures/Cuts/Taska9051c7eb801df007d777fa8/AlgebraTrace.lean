@@ -487,7 +487,7 @@ private theorem tag_decomp (tag : ℕ) :
     tag = tagOf (decide (Nat.mod (tag / 2) 2 = 1)) (decide (Nat.mod tag 2 = 1)) (tag / 4) := by
   change tag = tagOf (decide ((tag / 2) % 2 = 1)) (decide (tag % 2 = 1)) (tag / 4)
   unfold tagOf
-  split_ifs with h1 h2 <;> simp only [decide_eq_true_eq] at h1 h2 <;> omega
+  split_ifs <;> simp only [decide_eq_true_eq] at * <;> omega
 
 private theorem tagOf_inj {p1 p2 q1 q2 : Bool} {d1 d2 : ℕ}
     (h : tagOf p1 p2 d1 = tagOf q1 q2 d2) : p1 = q1 ∧ p2 = q2 ∧ d1 = d2 := by
@@ -517,7 +517,7 @@ private theorem indicator30 {s1 s2 s3 t : ℕ}
         · have hne : tagOf p1 p2 (divisor t / 4) ≠ divisor t := by
             intro heq; rw [htag] at heq; obtain ⟨h1, h2, _⟩ := tagOf_inj heq; exact h ⟨h1, h2⟩
           simp [h, hne]
-      simp_rw [hterm]
+      simp only [hterm]
       unfold paritySum
       rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2
       · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> by_cases hs2 : s2 = 2 <;> simp [hs1, hs2]

@@ -196,3 +196,45 @@ cd /data/goldbach-work/lean
 lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.AlgebraTrace
 lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.BridgeAndCheck
 ```
+
+---
+
+# 19:25 更新（本地尝试修复后）
+
+## `AlgebraTrace`：490/520 已过，新暴露 523–526
+
+```lean
+      simp only [hterm]
+      unfold paritySum
+      rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2
+      · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> by_cases hs2 : s2 = 2 <;> simp [hs1, hs2]
+      · rw [h1, h2]; by_cases hs1 : s1 = 2 <;> cases p2t <;> simp [hs1]
+      · rw [h1, h2]; by_cases hs2 : s2 = 2 <;> cases p1t <;> simp [hs2]
+      · rw [h1, h2]; cases p1t <;> cases p2t <;> simp
+```
+日志：
+```
+error: AlgebraTrace.lean:523:12: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+error: AlgebraTrace.lean:524:12: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+error: AlgebraTrace.lean:525:16: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+error: AlgebraTrace.lean:526:6: unsolved goals
+```
+原因：`unfold paritySum` 后 `p1/p2` 已被 `false/true` 替换，
+`h1/h2`（关于 `p1t/p2t`/`s1=2`）不再是可重写模式。
+建议：不要 `unfold paritySum`；直接
+```lean
+      rcases hp1 with h1 | h1 <;> rcases hp2 with h2 | h2 <;>
+        simp [hterm, h1, h2]
+```
+或先把 `hterm` 用 `rw [Finset.sum_congr ...]` 落到 summand 再 `by_cases hs1/hs2`。
+
+## `BridgeAndCheck`：kernel 递归仍在
+
+全局 `set_option maxRecDepth 131072` 仍不够；`line 14:8` 的 `node_eq_ref`
+（`rcases hm with ... <;> rfl`）报：
+```
+error: BridgeAndCheck.lean:14:8: (kernel) deep recursion detected
+```
+已本地加 `set_option maxRecDepth 1000000 in` 到 `theorem node_eq_ref` 前，正在重编；
+若仍失败，建议把 `node_eq_ref` 改成显式 9 条 `have`（每个 q 一条 `rfl`）或
+`decide` 化，避免 kernel 在 14 路 `refMod` match 上深递归。
