@@ -532,3 +532,45 @@ head-45 的 `lake env lean --stdin` 在 **341 s 时已到 11.7 GB RSS**，仍在
 
 - `next-steps/deepseek-opencode/logs/q11basefac_listfin_2100.log`
 - `next-steps/deepseek-opencode/logs/bridge_endpoints_fix_2100.log`
+
+---
+
+# 21:10 更新（`decouple-bc-q11` 补丁验证）
+
+## ✅ `Q11Base` 通过（接近 CI 上限）
+
+```
+✔ Built ...Q11Base (11s)
+Elapsed: 16.08 s
+Maximum resident set size: 14,271,084 KB ≈ 13.6 GiB
+```
+
+`Q11Base`（10 个 `c1Word`）已落在 16 GiB 预算内，但余量很小。
+
+## ❌ `BridgeAndCheck` 仍然 30 GB / 200 s+
+
+补丁把 SharedPins 逻辑迁出、`endpoints` 改用
+`rw [h, ← posNode_eq, endAt]` + `TileEdges.quick`，但实测：
+```
+86 s  : 30.2 GB RSS
+212 s : 23.1 GB RSS（仍在跑）
+```
+说明 `endpoints11..41` 的 `decide +kernel` 仍然是高内存点；
+`TileEdges.quick` 在 kernel 中并没有文档预期的“秒级”。
+
+建议下一步：**不要再用 `decide +kernel` 算 `endpoints`**。
+`params_a905_raw.json` 已有每 q 的 `topNode`/`threshold` 字面量；
+把 `endpoints` 改成引用预计算常量的引理（`norm_num`/`rfl`），
+或拆成 9 个独立文件分别验证（单 q 单文件），避免一次 9 路 kernel 计算。
+
+## ⚠️ `Q11Fac` 正在单独测量
+
+当前 81 s 时约 **44–52 GB RSS**（两个 Q11Fac lean 进程，可能是 lake 并行 facet），
+仍未结束；远超 16 GB。
+若最终仍 >16 GB，需要把 24 个 box 再按 `box2..box7` 或 `D1/D5` 拆成更多文件，
+并把 `conv => rhs; whnf` 改成按 chunk 分段求值。
+
+## 日志
+
+- `next-steps/deepseek-opencode/logs/q11base_2110.log`
+- `next-steps/deepseek-opencode/logs/bridge_decouple_2110.log`

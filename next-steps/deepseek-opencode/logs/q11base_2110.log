@@ -1,0 +1,30 @@
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [18322/18323] Built Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11Base (11s)
+Build completed successfully (18323 jobs).
+	Command being timed: "timeout 1200 lake build Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11Base"
+	User time (seconds): 19.91
+	System time (seconds): 3.67
+	Percent of CPU this job got: 146%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:16.08
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 14271084
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 2454737
+	Voluntary context switches: 79280
+	Involuntary context switches: 128
+--
+	Page size (bytes): 4096
+	Exit status: 0
+Q11BASE EXIT 0
+⚠ [18248/18325] Replayed Conjectures.Goldbach.GmDirichletZeroCount
+warning: Conjectures/Goldbach/GmDirichletZeroCount.lean: imports `Mathlib.Algebra.Group.Submonoid.BigOperators` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Conjectures/Goldbach/GmDirichletZeroCount.lean: imports `Mathlib.Algebra.Order.Field.GeomSum` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Conjectures/Goldbach/GmDirichletZeroCount.lean: imports `Mathlib.Analysis.Analytic.IsolatedZeros` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Conjectures/Goldbach/GmDirichletZeroCount.lean: imports `Mathlib.Analysis.Asymptotics.Lemmas` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+--
+	System time (seconds): 53.28
