@@ -906,3 +906,37 @@ is false
 - `Q11FacB0D5_2` 19.1 GiB（仍略超 16）；其余 D5 文件按同规模估计。
 - 建议下一步：先修 `Checks19` 的 gate 证书（最可能是 `Q11Base.c1` 或
   `Q11Family` 的 packed 值与新的 `listFin` 数据不一致），再回头压 D5 的内存。
+
+---
+
+# 01:35 更新（`fix-q11-knots-and-d5-ram` 验证）
+
+实例已重启（新 IP `119.45.220.161`，/data 已挂载），补丁已应用（`3221ae7`）。
+
+## ❌ `AlgebraFactor` 先失败，后续 D5/Checks19 未开始
+
+```
+error: AlgebraFactor.lean:439:73: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+  modulus (M.den * h) w
+in the target expression
+  ↑(FactorMixer.normalized (M.den * h * 2 ^ bits30 q (a + b)) ...)
+```
+以及同样的 `line 460:48`。
+
+原因：`sampleProd30`/`combineSamples30` 这段在 `dsimp only` 之后，
+`FactorMixer.modulus (M.den*h) w` 已经被展开成 `M.den*h*2^w`，
+所以 `TraceIdentities.difference_eq` 的 `modulus` 模式匹配不到。
+
+建议 Gemini：
+1. 在 `difference_eq` 前显式加
+   `rw [show M.den * h * 2 ^ w = FactorMixer.modulus (M.den * h) w from rfl]`；
+2. 或去掉对应的 `dsimp only`（`line 438` / `line 460` 前），让 `modulus` 保持折叠；
+3. 或把 `difference_eq` 的结论也用 `show` 改写成 `M.den*h*2^w` 形式。
+
+## 尚未测到
+- `Q11FacB0D5_2 / B1D5_2 / B0D5_3 / B1D5_3` 的 4–6 GiB 目标（AF 未过，全部 `EXIT 1`）
+- `Checks19`（同上）
+
+## 已确认同步
+- `data/knots_a905.json`、`scripts/compute_knots_a905.py`、`scripts/fast_hist1.c` 已按补丁更新；
+- 新 IP 已写入 `/tmp/a905_ip.txt`，实例正在运行。
