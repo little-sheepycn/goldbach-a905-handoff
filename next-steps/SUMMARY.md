@@ -161,3 +161,16 @@
 2. **精简 `BridgeAndCheck.endpoints` 并将云端定位升级为 `profiler` 秒级精准诊断**：
    - 将 `endpoints11..41` 中的 36 次 `TileEdges.quick` 归约去重为 3 条 `node0_le_{9,25,49}` + 7 条带 `let x := ...` 复用的 `top_ok_{11,17,19,23,29,31,37}`（`q=11/13` 与 `q=31/41` 共享同一端点证明），将 kernel 求值次数降到 10 次。
    - 核查发现 21:10 日志 `bridge_decouple_2110.log` 实际记录的是 `Q11Fac` 而非 `BridgeAndCheck`，且 21:10 报告的 `86 s: 30.2 GB / 212 s: 23.1 GB` 与 21:00 完全一致。建议云端用 `ROADMAP_TO_SUBMIT.md` 新增的 `set_option profiler true` 命令对 `BridgeAndCheck.lean` 先测前 155 行再测全文，若仍有慢声明可秒级定位到精确行号。
+
+---
+
+## 本轮总结（2026-12-11，角色：`Gemini task`，基准：`72cdbf8`）
+
+1. **根治 `BridgeAndCheck.endpoints` 与 `SharedPins.sep_base*` 的 25.8 GB / 180 s 卡死（`TileEdges.quick` → `Edges.atIndex`）**：
+   - `72cdbf8` 实测 `BridgeAndCheck.lean` 前 155 行在 180 s 超时，证明 `node0_le_9`（仅调用 `TileEdges.quick (Mesh.seed 9) (Mesh.nodeBin 9 0)`）即为 25.8 GB 卡死元凶；而此前 `MeshExt.lean` 已在云端 Lean 4.36 秒级通过 `Edges.atIndex`（`j = 57,946,451`，为 `nodeBin 9` 的 4 倍）。
+   - 将 `BridgeAndCheck.lean` 的 `node_eq_fast`/`node0_le_*`/`top_ok_*` 全部切换为 `PrimePowerAP.Edges.atIndex`（`node_eq_atIndex`），并同步移除 `SharedPins.lean` `sep_base9/25/27/49` 中的 `rw [← quick_eq]`，彻底消除 `TileEdges.quick` kernel 退化。
+2. **结构性压降 `Q11FacD5` 峰值内存（46.5 GB / 21.2 GB → 目标全模块 < 16 GiB）**：
+   - **`AlgebraFactor.lean` 新增 `packedLayer1`/`fromPackedLayer1`**：将 `initialWord30`（4 × 10 个 41 MB `Q11Base.c1` 加法）独立缓存为 `Layer30 chart 1`，使 `box2`/`box3` 不再重复计算 `initialWord30`、也不再加载 `Q11Base`。
+   - **`AlgebraFactor.lean` `packedOutputs2`/`fromPacked2` 输入预截断**：在进入 `FactorMachine.run` 乘法前，用 `IntegerMachine.collect` 对输入逐项强制 `Nat.mod _ (period30 q (a + b))` 截断（`box2..box7` 输入位宽立减 17%–80%，大幅降低 GMP FFT 峰值内存与时间）。
+   - **精细拆分 `Q11FacD5`**：保留已达标的 `Q11FacD1`（14.0 GB ✅），新增 `Q11FacD5Init`（仅做 `layer1` 加法，零乘法）以及 `Q11FacB{0,1}D5_{2,3,4,5,67}`（单文件单重 box，同步更新 `Checks19.lean`），当前总文件数 **38 / 64**（约 1.2 MiB / 8 MiB）。
+3. **修正 `ROADMAP_TO_SUBMIT.md` 中 `profiler` 命令**：用 `awk 'NR==11{print "set_option profiler true"}1'` 将 `set_option` 插在 `import` 之后，避免 Lean 4 报语法位置错误。

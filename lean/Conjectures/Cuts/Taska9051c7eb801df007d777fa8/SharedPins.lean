@@ -13,13 +13,13 @@ open PrimePowerAP PrimePowerAP.Edges PrimePowerAP.Mesh PrimePowerAP.TileEdges
 open PrimePowerAP.Registers PrimePowerAP.GridTree PrimePowerAP.Thresholds PrimePowerAP.RangeEnvelope
 
 private theorem sep_base9 : scale * (Mesh.rate 9 : ℕ) ≤ (atIndex (Mesh.seed 9) (Mesh.startBin 9)).1 := by
-  rw [← quick_eq]; decide +kernel
+  decide +kernel
 private theorem sep_base25 : scale * (Mesh.rate 25 : ℕ) ≤ (atIndex (Mesh.seed 25) (Mesh.startBin 25)).1 := by
-  rw [← quick_eq]; decide +kernel
+  decide +kernel
 private theorem sep_base27 : scale * (Mesh.rate 27 : ℕ) ≤ (atIndex (Mesh.seed 27) (Mesh.startBin 27)).1 := by
-  rw [← quick_eq]; decide +kernel
+  decide +kernel
 private theorem sep_base49 : scale * (Mesh.rate 49 : ℕ) ≤ (atIndex (Mesh.seed 49) (Mesh.startBin 49)).1 := by
-  rw [← quick_eq]; decide +kernel
+  decide +kernel
 
 private theorem separated2 {r j : ℕ} (hm : PrimePowerAP.HistBank.Good r) (hj : Mesh.startBin r ≤ j) :
     ideal (Mesh.rate r) j < ideal (Mesh.rate r) (j + 1) := by
