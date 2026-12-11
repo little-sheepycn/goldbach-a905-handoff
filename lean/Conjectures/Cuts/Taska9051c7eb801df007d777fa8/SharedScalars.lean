@@ -20,29 +20,47 @@ private theorem width_le30 {q : ℕ} (hm : SmallModAP.Good q) : SmallModAP.width
 private theorem base_total30 (q : ℕ) : (∑ j ∈ range ((SP30 q 1).natDegree + 1), (SP30 q 1).coeff j) ≤ bound + 1 := by
   rw [SP30]; exact PackedPower.base_total (SmallModAP.refMod q)
 
-noncomputable def scalarInput30 {q r0 : ℕ} (base : ScalarLayers.Input r0) : ℕ :=
-  trim 64 (SmallModAP.span q 1) (∑ c ∈ range (Cyclic.size r0), base.data 64 c)
+private theorem sp_vanish {r0 : ℕ} (hr0 : HistBank.Good r0) {j : ℕ}
+    (hj : PackedPower.baseLength r0 ≤ j) : (PackedPower.SP r0 1).coeff j = 0 := by
+  rw [PackedPower.scalar_eq_classes hr0, Polynomial.finsetSum_coeff]
+  exact Finset.sum_eq_zero fun c hc => PackedPower.base_vanish hr0 (mem_range.mp hc) hj
 
-set_option maxRecDepth 131072 in
-noncomputable def initial30 {q r0 : ℕ} (hm : SmallModAP.Good q) (hr0 : HistBank.Good r0)
-    (hsp : PackedPower.SP r0 1 = SP30 q 1)
-    (base : ScalarLayers.Input r0) (x : ℕ)
-    (eqn : x = scalarInput30 (q := q) base)
-    (ok : fitsTest (SmallModAP.width q) (SmallModAP.span q 1) x = true) : Scalar30 q 1 := by
-  have hval : (∑ c ∈ range (Cyclic.size r0), base.data 64 c) = (SP30 q 1).eval (2 ^ 64) := by
-    rw [← hsp, PackedPower.scalar_eq_classes hr0, eval_finsetSum]
-    apply sum_congr rfl
-    intro c hc
-    have h64 : 64 ≤ 8 * r0 := by rcases hr0 with rfl | rfl | rfl | rfl <;> decide
-    exact base.sound _ (by decide) h64 c (mem_range.mp hc)
-  have exactV : Exact 64 (SmallModAP.span q 1) (SP30 q 1) x := by
-    rw [eqn, scalarInput30, hval, trim_eq]; rfl
-  have wide : Fits 64 (SmallModAP.span q 1) (SP30 q 1).coeff := by
+private theorem sp_eval_lt {r0 n : ℕ} (hr0 : HistBank.Good r0) (hn : PackedPower.baseLength r0 ≤ n) :
+    (PackedPower.SP r0 1).eval (2 ^ 64) < (2 ^ 64) ^ n := by
+  rw [PackedPower.eval_of_vanish _ _ n (fun j hj => sp_vanish hr0 (hn.trans hj))]
+  have wide : Fits 64 n (PackedPower.SP r0 1).coeff := by
     intro i _
-    have part := single_le_sum (fun j _ => Nat.zero_le ((SP30 q 1).coeff j)) (mem_range.mpr (Nat.lt_succ_self i))
-    exact ((part.trans (sum_coeff_le _ _)).trans (base_total30 q)).trans_lt (by norm_num [PrimePowerAP.HistTile.bound])
-  rw [exact_pack exactV wide] at ok
-  exact ⟨x, exactV, of_fits ((width_le30 hm).trans (by decide)) _ wide ok⟩
+    have part := single_le_sum (fun j _ => Nat.zero_le ((PackedPower.SP r0 1).coeff j))
+      (mem_range.mpr (Nat.lt_succ_self i))
+    exact ((part.trans (sum_coeff_le _ _)).trans (PackedPower.base_total r0)).trans_lt
+      (by norm_num [PrimePowerAP.HistTile.bound])
+  have hlt := packed_lt 64 n (PackedPower.SP r0 1).coeff wide
+  rw [pow_mul] at hlt
+  exact hlt
+
+/-- Zero-`whnf` reuse of `Task0ad539d` verified `Q9/Q25/Q49Family.s1` scalars,
+valid for both smaller (`q=17`) and larger (`q=29, 37`) target spans since `deg(SP r0 1) < baseLength r0`. -/
+noncomputable def fromPrimePower1 {q r0 : ℕ} (hr0 : HistBank.Good r0)
+    (hsp : PackedPower.SP r0 1 = SP30 q 1)
+    (hw : SmallModAP.width q = PackedPower.width r0)
+    (hbl_old : PackedPower.baseLength r0 ≤ PackedPower.span r0 1)
+    (hbl_new : PackedPower.baseLength r0 ≤ SmallModAP.span q 1)
+    (s : ScalarLayers.Scalar r0 1) : Scalar30 q 1 where
+  data := s.data
+  correct := by
+    have h1 : s.data = (PackedPower.SP r0 1).eval (2 ^ 64) := by
+      have hc := s.correct
+      unfold Exact at hc
+      rwa [Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_old)] at hc
+    unfold Exact
+    rw [← hsp, h1, Nat.mod_eq_of_lt (sp_eval_lt hr0 hbl_new)]
+  fits := by
+    intro i hi
+    rw [← hsp, hw]
+    by_cases h : i < PackedPower.span r0 1
+    · exact s.fits i h
+    · rw [sp_vanish hr0 (by omega)]
+      exact Nat.two_pow_pos _
 
 def nextValue30 (q k first prev : ℕ) :=
   let n := SmallModAP.span q (k + 1)
@@ -113,17 +131,9 @@ noncomputable def atOrder30 {q : ℕ} (hm : SmallModAP.Good q) (first : Scalar30
   rw [show 1 + (k - 1) = k by omega] at h
   exact Classical.choice h
 
-/-! ### Reference 9 (rate 2^19): max cellCount = 292480 at q = 17 -/
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-private noncomputable def box17_1 : {v : ℕ // v = scalarInput30 (q := 17) Q9Base.base} := by
-  refine ⟨?v, ?c⟩
-  case c => conv => rhs; whnf
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
+/-! ### Reference 9 (rate 2^19): max cellCount = 292480 at q = 17 (reuses Q9Family.s1) -/
 noncomputable def s17_1 : Scalar30 17 1 :=
-  initial30 (by decide) (by decide) rfl Q9Base.base box17_1.val box17_1.property (by decide +kernel)
+  fromPrimePower1 (by decide) rfl (by decide) (by decide) (by decide) Q9Family.s1
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
@@ -139,17 +149,9 @@ noncomputable def ref17 : (m : Fin 7) → Scalar30 17 (m.val + 1)
   | ⟨5, _⟩ => atOrder30 (by decide) s17_1 guard17.property 6 (by decide) (by decide)
   | ⟨6, _⟩ => atOrder30 (by decide) s17_1 guard17.property 7 (by decide) (by decide)
 
-/-! ### Reference 25 (rate 2^18): max cellCount = 146560 at q = 29 (uses Q27Base.base) -/
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-private noncomputable def box29_1 : {v : ℕ // v = scalarInput30 (q := 29) Q27Base.base} := by
-  refine ⟨?v, ?c⟩
-  case c => conv => rhs; whnf
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
+/-! ### Reference 25 (rate 2^18): max cellCount = 146560 at q = 29 (reuses Q25Family.s1) -/
 noncomputable def s29_1 : Scalar30 29 1 :=
-  initial30 (by decide) (by decide) (by rfl) Q27Base.base box29_1.val box29_1.property (by decide +kernel)
+  fromPrimePower1 (by decide) rfl (by decide) (by decide) (by decide) Q25Family.s1
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in
@@ -165,17 +167,9 @@ noncomputable def ref29 : (m : Fin 7) → Scalar30 29 (m.val + 1)
   | ⟨5, _⟩ => atOrder30 (by decide) s29_1 guard29.property 6 (by decide) (by decide)
   | ⟨6, _⟩ => atOrder30 (by decide) s29_1 guard29.property 7 (by decide) (by decide)
 
-/-! ### Reference 49 (rate 2^17): max cellCount = 73344 at q = 37 -/
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-private noncomputable def box37_1 : {v : ℕ // v = scalarInput30 (q := 37) Q49Base.base} := by
-  refine ⟨?v, ?c⟩
-  case c => conv => rhs; whnf
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
+/-! ### Reference 49 (rate 2^17): max cellCount = 73344 at q = 37 (reuses Q49Family.s1) -/
 noncomputable def s37_1 : Scalar30 37 1 :=
-  initial30 (by decide) (by decide) rfl Q49Base.base box37_1.val box37_1.property (by decide +kernel)
+  fromPrimePower1 (by decide) rfl (by decide) (by decide) (by decide) Q49Family.s1
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 0 in

@@ -50,3 +50,8 @@
   6. 新增 `instance instDecidableValidParity` 修复 `combinedData30` 实例合成失败。
 - **已提前排雷 `AlgebraTrace.lean` 2 处必挂点**：补全 `open PrimePowerAP.TraceMachine`，并修复 `expand30` 中 `Nat.add` 与 `Nat.cast_add` 的匹配问题。
 - **下一步细致指引**：见 [`next-steps/Gemini task/ALGEBRA_FIX_AND_NEXT.md`](Gemini%20task/ALGEBRA_FIX_AND_NEXT.md)（先验证 `AlgebraFactor`/`AlgebraTrace`/`AlgebraAll`，随后以 `q=11` 打通 `SharedScalars` → `Q11Blocks` → `Q11BaseFac` → `BridgeAndCheck` → `Checks19` 全链路）。
+
+## 5. 2026-12-11 17:42 解除 SharedScalars 与 CompositeBand 两处阻塞（`Gemini task`，基于 `bc39c8f`）
+
+- **`SharedScalars.lean`**：删掉 `scalarInput30` / `box*_1`（消除 105 GB `whnf` 爆内存），新增统一引理 `fromPrimePower1`（由 `PackedPower.base_vanish` + `packed_lt` 证明 `SP.eval (2^64) < (2^64)^n`，对小于或大于原 span 均成立），直接零 `whnf` 复用 `Q9Family.s1` / `Q25Family.s1` / `Q49Family.s1` 构建 `s17_1` / `s29_1` / `s37_1`。
+- **`CompositeBand.lean`**：补齐全部 9 个 A 线素数 `{11,13,17,19,23,29,31,37,41}` 的 SmallWindow 6 阶段掩码表 `km32/mm32 .. km1/mm1`（经脚本逐位验证 `route2Bool` 全 `true`，且 `km/mm < 2^(8*q)` 无重叠）。
