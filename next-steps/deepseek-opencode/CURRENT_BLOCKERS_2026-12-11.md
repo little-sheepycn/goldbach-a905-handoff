@@ -716,3 +716,30 @@ import Conjectures.Cuts.Task0ad539d62a93ecfbe274a9d.NodeCertificate
 ## 正在测
 - `BridgeAndCheck`（预期秒级）
 - `Q11FacD5Init` → `Q11FacB0D5_2`（看预截断+单 box 拆分后的峰值）
+
+---
+
+# 22:40 更新（v2 补丁单进程复测）
+
+## ✅ 通过
+- `AlgebraFactor` / `AlgebraAll`：`EXIT 0`
+- `SharedPins`：**15.1 s / 8.5 GB**（需补 3 个 Task0ad import，已在 `142bd12` 修正）
+
+## ❌ `BridgeAndCheck`：单进程仍然 300 s 超时
+
+清掉所有重复 `lake/lean` 后，单进程：
+```
+/usr/bin/time -v timeout 300 lake build ...BridgeAndCheck
+Exit status: 124
+BC_DONE_0
+```
+- **300 s 仍未编译完**，不是并发/锁竞争问题；
+- 文件已经按 v2 补丁删除了 `decide +kernel`（可以 `grep` 确认），
+  因此慢点不再是 `atIndex` kernel 求值，而是 patch 新增的
+  **解析式 `threshold_le_node_top` / `78` 次幂 `norm_num`** 或其它重型证明；
+- 需要 `profiler` 精确定位到具体声明（注意把 `set_option profiler true`
+  插在 import 之后），或按声明拆分单独测。
+
+## 尚未测
+`Q11FacD5Init` / `Q11FacB0D5_2` 因为 BC 占用串行时间，还没开始；
+下一轮先单测这两个（它们不依赖 BC）。
