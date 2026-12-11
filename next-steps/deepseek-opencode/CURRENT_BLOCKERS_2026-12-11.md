@@ -867,3 +867,42 @@ BridgeAndCheck: 3:00.02, 1.05 GB
 ## 下一步
 - `Checks19`（q=11 首闭环）
 - `Q11FacB0D5_2` 19.1 GiB 仍需按坐标拆 `_2a/_2b`。
+
+---
+
+# 01:10 更新：Bridge 4 模块全秒级通过；Checks19 卡在 gate0..9
+
+## ✅ Bridge 4 模块实测
+
+| 模块 | 耗时 | 峰值 |
+|---|---:|---:|
+| BridgeEndpoints | 3.4 s | 8.1 GB |
+| BridgeNode | 3.3 s | 8.2 GB |
+| BridgePages | 4.9 s | 8.4 GB |
+| BridgeAndCheck | 2.9 s | 8.2 GB |
+
+根因与修复：
+1. 变量索引 `node q i = Mesh.node (refMod q) i` 的 defeq 会展开 `atIndex` 的
+   well-founded recursion（35.8 GB / 68 min）；改为只在 `i=0` / `i=cellCount q`
+   用具体字面量 `rfl`（`node_zero_eq` / `node_top_eq`）。
+2. `checked2` 改用 `Mesh.node (refMod q)`（不再用 `SmallModAP.node q`）。
+3. 命名空间：`Pins` 在 `PrimePowerAP.RangeEnvelope.Pins`；`posNode_eq` 在
+   `PrimePowerAP.Thresholds.posNode_eq`；`posNode` 先 `change` 到 `endAt (nodeBin ...)`。
+
+## ❌ Checks19：gate0..gate9 的 `run2` 全为 false
+
+```
+error: Checks19.lean:1342:10: Tactic `decide` proved that the proposition
+  run2 11 (↑lower) (↑upper) (words2 Q11Family.family 0) = true
+is false
+... 1349/1357/1365/1373/1381/1389/1397/1405/1413 同样失败 (c=1..9)
+```
+- `lower`/`upper` 是 `Q11Knots.grid.lo/hi` 的 cache（`conv => rhs; whnf` 通过）；
+- 失败点是 **q=11 的 10 个剩余类的 `words2`/`run2` 证书**，不是类型错误；
+- 需要 Gemini 检查：`Q11Family.family` 的层、`SharedPins.pinsOf` 或 knots 数据
+  是否与 `listFin`/`checked2` 改造后的 `Q11Base`/`Q11Fac` 一致。
+
+## 其它
+- `Q11FacB0D5_2` 19.1 GiB（仍略超 16）；其余 D5 文件按同规模估计。
+- 建议下一步：先修 `Checks19` 的 gate 证书（最可能是 `Q11Base.c1` 或
+  `Q11Family` 的 packed 值与新的 `listFin` 数据不一致），再回头压 D5 的内存。
