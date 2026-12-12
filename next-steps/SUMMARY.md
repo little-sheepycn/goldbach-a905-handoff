@@ -245,3 +245,14 @@
 - **待处理事项**：
   - 外部 `Conjectures.*` 传递闭包当前为 138（去掉 `AllNonPrime.lean` 两个根模块导入后仍为 45），超 `outside-guard.mjs` 的 `MAX_OUTSIDE = 32`，待实测 `outside-guard.mjs bundle-closure` 并决定收口方案；
   - 待 `Q11ProbeC/D/E` 出结果后，按需在 `BridgeAndCheck.lean` 落地分段 `consume30` 压缩 `Checks19` 单 `gate` 增量。
+
+
+---
+
+## 本轮总结（2026-12-12，角色：`Gemini task`，基准：`916e23f`）
+
+- **同步并吸收内存裁决报告**（`REPORT_2026-12-12_MEM_VERDICT.md`）：确认本题享有 Jenkins GRH `48 GiB` / 16 核 / 整包 60 分钟配额，`q = 11` 全链路已 `EXIT 0`（峰值 `23.2 GB`，`Checks19` `91.7 s`，标准 3 公理），不再以 `16 GiB` 为硬阻塞。
+- **完成剩余 13 个素数与合规收口的顶层架构设计**：详见 [`next-steps/Gemini task/TOP_LEVEL_DESIGN_REMAINING.md`](Gemini%20task/TOP_LEVEL_DESIGN_REMAINING.md)，涵盖：
+  1. **64 文件硬上限预算**：现有 42 文件瘦身至 16 文件（合并 `Q11Fac*`、`SharedPins*`、`Bridge*`、`Algebra*`、`Mesh*`、`Composites`），全量 14 素数 + 11 合数总计 **`51–53 / 64` 文件、~`4.6 MiB / 8 MiB`**（预留 10+ 应急槽）；
+  2. **P0 门禁**：实测上游 `outside-guard.mjs` 对 `MAX_OUTSIDE = 32` 的真实判定，并核验 `knots_a905.json` 其余 13 素数无 off-by-1；
+  3. **三线推进蓝图**：A 线剩余 8 素数模板化量产（`13, 17` → `19..41`）→ B 线 `43, 47` 扩轮 `WheelExt4347` → C 线 `3, 5, 7` `ChunkedCore`（先攻 `2^20` 的 `5, 7`，再攻 `2^21` 的 `3`）→ 入口总装与全量提交前压测。

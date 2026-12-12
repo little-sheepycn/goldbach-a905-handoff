@@ -104,3 +104,61 @@ def limits(work):
   以及合并后的 `Checks19`。当前仓库只有 `references/Task4965_backup/Q13*` 旧模板，
   采样率与 `a905` 不匹配，不能直接用。
 </content>
+
+---
+
+# 2026-12-12 13:10 追加：q=13 / q=17 补丁验证结果（通过）
+
+## 结论
+
+补丁本身结构正确，但 `data/knots_a905.json` 里 `13`/`17` 的页表是**旧脚本生成的**
+（off-by-1 未修），所以第一轮 `Checks13`/`Checks17` 的 gate 全部 `false`。
+用修复后的 `compute_knots_a905.py` 重算后，两个素数全部通过。
+
+## 修复过程（两处）
+
+1. **重算 knots**：云端用 /data/knots 里修复后的 `compute_knots_a905.py`：
+   ```
+   python3 compute_knots_fixed.py R13:524288   # -> chunks13_R524288.json
+   python3 compute_knots_fixed.py R17:524288   # -> chunks17_R524288.json
+   ```
+   两个都自检 `SUCCESS ... verified 100% (JointClassGate + cubicTest2)`。
+   与 `data/knots_a905.json` 中的旧值逐块比对：`13`/`17` 都有差异（首块即差 1 bin）。
+   已用新值覆盖 `data/knots_a905.json["13"]`、`["17"]`。
+   注意旧云端脚本（03:25 那份）**没有** `- 1`，所以 `19..47` 与 `3/5/7` 的 chunks 同样
+   是旧的，后续生成前必须同样重算。
+
+2. **生成器小 bug**：`gen_aline_prime.py` 生成的 `c1Val` 是裸 `def`，但它依赖
+   `noncomputable def c1Word*`，导致
+   `Q13Blocks.lean:1529: failed to compile definition, consider marking it as 'noncomputable'`。
+   已在生成器第 78 行改为 `private noncomputable def c1Val`，与 `Q11Base.lean` 一致，
+   并重新生成 `Q13/Q17` 的四个文件。
+
+## 云端实测（修复后，全部 EXIT 0）
+
+| 模块 | 峰值 | 墙钟 |
+|---|---:|---:|
+| Q13Blocks | 21.0 GB | 1:33 |
+| Q13FacSmall | 29.7 GB | 1:28 |
+| Q13FacD12 | — | — |
+| Checks13 | 23.7 GB | 1:18 |
+| Q17Blocks | 27.4 GB | 1:40 |
+| Q17FacD16 | — | — |
+| Q17FacSmall | — | — |
+| Checks17 | 23.2 GB | 1:24 |
+
+```lean
+#print axioms SmallModAP.Q13Checks.q13_3361
+-- depends on axioms: [propext, Classical.choice, Quot.sound]
+#print axioms SmallModAP.Q17Checks.q17_3361
+-- depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+## 对顶层设计的核对
+
+- 48 GiB 口径确认，`Q13FacSmall` 29.7 GB 已接近但仍在限额内；16 核并行时若多个
+  `Fac` 同时编译，按 lake 的并行度会叠加，建议 CI 侧或文件划分上让 `Fac` 串行（或把
+  `Q13FacSmall` 再拆一个文件）。
+- `MAX_OUTSIDE = 32` 已用上游 `outside-guard.mjs bundle-closure` 实测：当前闭包
+  **REFUSED: more than 32 outside modules**（Gemini 的 138 数字属实，且按传递闭包计数）。
+  按你的要求，这条先不处理，等题做完再说。
