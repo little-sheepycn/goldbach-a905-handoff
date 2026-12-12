@@ -95,7 +95,69 @@ def gen_blocks_and_base(q: int, size_q: int, template_blocks_path: str, template
     return src + "\n".join(base_lines)
 
 
-def emit_divisor_ns(q: int, p1: bool, p2: bool, d: int, use_sample_prods: bool) -> list[str]:
+def emit_coord_layer(k: int, a: int, b: int, sq: bool, deg: int, prev_gate: str | None) -> tuple[list[str], str]:
+    """Emit one layer using per-sample + per-coordinate whnf chained via seqGate (strictly serial, 1 coord/whnf)."""
+    nsamp = 2 * deg - 1
+    sq_s = "true" if sq else "false"
+    hsq = "(fun _ => rfl)" if sq else "(fun h => Bool.noConfusion h)"
+    lines = []
+    cur_gate = prev_gate
+    for t in range(nsamp):
+        rhs = f"sampleProd30 hq hd layer{a} layer{b} {sq_s} {t}"
+        if cur_gate is not None:
+            rhs = f"seqGate {cur_gate} ({rhs})"
+        lines.extend([
+            "set_option maxRecDepth 65536 in",
+            "set_option maxHeartbeats 0 in",
+            f"private noncomputable def p{k}_{t} : {{v : ℕ // v = {rhs}}} := by",
+            "  refine ⟨?v, ?c⟩; case c => conv => rhs; whnf",
+        ])
+        cur_gate = f"p{k}_{t}.val"
+    plist = "[" + ", ".join(f"p{k}_{t}.val" for t in range(nsamp)) + "]"
+    for r in range(deg):
+        rhs = f"combineCoord30 hq hd {k} {plist} {r}"
+        rhs = f"seqGate {cur_gate} ({rhs})"
+        lines.extend([
+            "set_option maxRecDepth 65536 in",
+            "set_option maxHeartbeats 0 in",
+            f"private noncomputable def c{k}_{r} : {{v : ℕ // v = {rhs}}} := by",
+            "  refine ⟨?v, ?c⟩; case c => conv => rhs; whnf",
+        ])
+        cur_gate = f"c{k}_{r}.val"
+    clist = "[" + ", ".join(f"c{k}_{r}.val" for r in range(deg)) + "]"
+    lines.extend([
+        "set_option maxRecDepth 65536 in",
+        f"noncomputable def layer{k} : Layer30 chart {k} :=",
+        f"  fromCoordProds30 hq hd layer{a} layer{b} {sq_s} {hsq}",
+        f"    {plist}",
+        "    (fun t ht => by",
+        f"      have htn : t < {nsamp} := ht",
+        "      interval_cases t",
+    ])
+    for t in range(nsamp):
+        if t == 0 and prev_gate is None:
+            lines.append(f"      · exact p{k}_{t}.property")
+        else:
+            lines.append(f"      · exact p{k}_{t}.property.trans (seqGate_eq _ _)")
+    lines.extend([
+        "    )",
+        f"    {clist}",
+        "    (fun r => by",
+        "      rcases r with ⟨r, hr⟩",
+        f"      change r < {deg} at hr",
+        "      dsimp only",
+        "      interval_cases r",
+    ])
+    for r in range(deg):
+        lines.append(f"      · exact c{k}_{r}.property.trans (seqGate_eq _ _)")
+    lines.extend([
+        "    )",
+        "",
+    ])
+    return lines, cur_gate
+
+
+def emit_divisor_ns(q: int, p1: bool, p2: bool, d: int, use_sample_prods: bool, use_coord_split: bool = False) -> list[str]:
     a_bit = 1 if p1 else 0
     b_bit = 1 if p2 else 0
     p1_s = "true" if p1 else "false"
@@ -142,6 +204,23 @@ def emit_divisor_ns(q: int, p1: bool, p2: bool, d: int, use_sample_prods: bool) 
             f"noncomputable def layer1 : Layer30 chart 1 := fromPackedLayer1 hq {p1_s} {p2_s} hp1 hp2 hd Q{q}Base.c1 box1.val box1.property",
             "",
         ])
+        if use_coord_split:
+            l2, _ = emit_coord_layer(2, 1, 1, True, deg, None)
+            lines.extend(l2)
+            # Start layer3 without cross-file gate so split_ns_body cuts cleanly at p3_0
+            l3, g3 = emit_coord_layer(3, 1, 2, False, deg, None)
+            lines.extend(l3)
+            l4, g4 = emit_coord_layer(4, 2, 2, True, deg, g3)
+            lines.extend(l4)
+            l5, g5 = emit_coord_layer(5, 2, 3, False, deg, g4)
+            lines.extend(l5)
+            l6, g6 = emit_coord_layer(6, 3, 3, True, deg, g5)
+            lines.extend(l6)
+            l7, _ = emit_coord_layer(7, 3, 4, False, deg, g6)
+            lines.extend(l7)
+            lines.append(f"end {ns}")
+            lines.append("")
+            return lines
         if use_sample_prods:
             nsamp = 2 * deg - 1
             # layer2 via sampleProd30
@@ -589,7 +668,10 @@ def split_ns_body(body, q: int, name2: str, name3: str) -> None:
         head2 = head2[:-1]
     part2 = head2 + [f"end {ns}", ""]
     part3 = header + decls + stripped + body[cut:]
-    imp2 = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks", ""]
+    imp2 = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks"]
+    if any("combineCoord30" in ln for ln in body):
+        imp2.append(f"import {PKG}.FactorCoord")
+    imp2.append("")
     imp3 = imp2 + [f"import {PKG}.{name2}", ""]
     pathlib_write(name2, "\n".join(imp2 + part2), q)
     pathlib_write(name3, "\n".join(imp3 + part3), q)
@@ -624,7 +706,7 @@ def generate_prime_tier2(q: int):
         fac_imports.append(small)
 
         big_d = divs[-1]
-        body = emit_divisor_ns(q, False, b, big_d, use_sample_prods=True)
+        body = emit_divisor_ns(q, False, b, big_d, use_sample_prods=True, use_coord_split=(phi(big_d) >= 8))
         if any("def p3_0 " in ln for ln in body):
             n2 = f"Q{q}FacB{b_bit}BigL2"
             n3 = f"Q{q}FacB{b_bit}BigL3"

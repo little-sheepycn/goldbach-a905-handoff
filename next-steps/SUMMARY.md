@@ -256,3 +256,25 @@
   1. **64 文件硬上限预算**：现有 42 文件瘦身至 16 文件（合并 `Q11Fac*`、`SharedPins*`、`Bridge*`、`Algebra*`、`Mesh*`、`Composites`），全量 14 素数 + 11 合数总计 **`51–53 / 64` 文件、~`4.6 MiB / 8 MiB`**（预留 10+ 应急槽）；
   2. **P0 门禁**：实测上游 `outside-guard.mjs` 对 `MAX_OUTSIDE = 32` 的真实判定，并核验 `knots_a905.json` 其余 13 素数无 off-by-1；
   3. **三线推进蓝图**：A 线剩余 8 素数模板化量产（`13, 17` → `19..41`）→ B 线 `43, 47` 扩轮 `WheelExt4347` → C 线 `3, 5, 7` `ChunkedCore`（先攻 `2^20` 的 `5, 7`，再攻 `2^21` 的 `3`）→ 入口总装与全量提交前压测。
+
+
+---
+
+## 本轮总结（2026-12-12 16:50，角色：`Gemini task`，基准：`b82ec45`）
+
+- **定位 `q = 23` 内存暴涨根因**（`BigL2` 61.8 GB / `BigL3` 105.2 GB）：
+  1. `combineSamples30` 在单次 `whnf` 内同时求值全部 $\varphi(11) = 10$ 个坐标（19 样本 × 2 符号 × 10 坐标 = 380 次大整数乘加全部滞留在同一个 `whnf` cache 中，直接撑爆 61.8 GB）；
+  2. `Q23FacB0BigL3.lean` 中 `box4..box7` 仍走 `packedOutputs2`（19 样本 + 10 坐标一次 `whnf`），且 `box4` 不依赖 `layer3` 而在 `Elab.async` 下与 `box3` 并发叠加，直接冲上 105.2 GB。
+- **落地零数学改动、零额外拆分文件、零旧缓存失效的根治方案**：
+  1. 新增 45 行 `FactorCoord.lean`（仅导入 `AlgebraAll`，不失效任何既有 `.olean`），提供单坐标求值 `combineCoord30`、4 行复用的 `fromCoordProds30` 以及 `O(1)` 串行门控 `seqGate`（基于 `Nat.beq prev 0`，合法合规且无需 `Elab.async false`）；
+  2. 升级 `scripts/gen_aline_prime.py`：对 $\varphi(d) \ge 8$ 的大因子（覆盖 `q = 23, 29, 37, 41` 等）自动将 `layer2..layer7` 全部改为「逐样本 + 逐坐标 + `seqGate` 严格单路串行」；
+  3. 仅重新生成 `Q23FacB{0,1}BigL{2,3}.lean`（`Q23Blocks` / `Small` / `Checks23` 保持原样零重编），预期 `BigL2`/`BigL3` 峰值均从 `61.8 / 105.2 GB` 压回 **`~15–22 GB`**。
+
+---
+
+## 2026-12-12 16:10 停止归档（本题已由他人完成）
+
+工作到此停止。完整归档见 [`STATUS_FINAL_2026-12-12.md`](../STATUS_FINAL_2026-12-12.md)。
+
+已验证闭环：`q = 11, 13, 17, 19`（均仅标准三公理）。
+`q = 23` 卡在 `FacB*BigL3` 的坐标串行化验证（`BigL2` 已从 61.8 GB 降到 32.0 GB）。
