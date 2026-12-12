@@ -227,3 +227,21 @@
    - 修复：在 `AlgebraFactor.lean` 新增 `polyEvalNat`、`sampleProd30`、`combineSamples30` 与完整形式化定理 `fromSampleProds30`（复用 `IntegerMixer.Mixer.basis` 与 `TraceMachine.difference (M.den * h) w`，零 `Nat.mod _ (2^w)`）；将 `Q11FacB0D5_2`、`Q11FacB1D5_2`、`Q11FacB0D5_3`、`Q11FacB1D5_3` 改写为 7 个独立顶层 `private noncomputable def p0..p6` + `box` 合并，每次 `whnf` 仅做 1 次乘法后即释放缓存，峰值预计从 `19.1 GiB` 降至 **~4–6 GiB**（文件总数仍为 **41 / 64**）。
 
 - **02:35 增量修复（基于 `c8f1da5`）**：修正 `AlgebraFactor.lean` `fromSampleProds30` 第 439/460 行——`TraceIdentities.difference_eq` 展开后即为 `M.den * h * 2 ^ w`（而非折叠的 `FactorMixer.modulus`），删去冗余 `hmod_eq` 改用 `Nat.mul_assoc M.den h`；同时在 `hsample` 中加显式 `change` 锁定 `fu/fv` 并以 `simp only [Nat.cast_mul, Nat.cast_sum, Nat.cast_pow]` 替代 `push_cast`，消除所有局部 `let` 匹配隐患。
+
+---
+
+## 2026-12-12 更新（Gemini task）：上游提交限制固化、静态守卫排雷与无 `Elab.async` 内存优化
+
+- **详细文档**：[`SUBMISSION_LIMITS.md`](../SUBMISSION_LIMITS.md)、[`next-steps/Gemini task/SUBMISSION_AUDIT_AND_MEM_OPT.md`](Gemini%20task/SUBMISSION_AUDIT_AND_MEM_OPT.md)
+- **关键核查结论**：
+  1. 确认 `set_option Elab.async false` 违反上游静态守卫（同时触发 `Elab` 与非白名单 `set_option`），白名单仅允许带 `in` 的 `maxRecDepth` / `maxHeartbeats` / `synthInstance.maxSize` / `synthInstance.maxHeartbeats`。
+  2. 确认本题因经由 `Task0ad539d.Analytic` 导入了 `Main`（GRH 模块），在 Jenkins CI 实际触发 `grh_reached = True`，享有 **`48g` 内存 / 16 核 / 75 分钟内核核验**配额（整包编译总限时仍为 60 分钟）。
+- **已修复的 3 类静态守卫雷区**：
+  - 将 10 个含下划线的 `Q11FacB{0,1}D5_{2,3,4,5,67}.lean` 重命名为合规路径 `Q11FacB{0,1}D5P{2,3,4,5,67}.lean` 并更新全仓 `import`；
+  - 修正 `RegistersExt.lean:15` 注释中的禁用词 `native` → `existing`；
+  - 删除 `SharedScalars.lean:8` 不带 `in` 的重复文件级 `set_option maxRecDepth 131072`。
+- **无 `Elab.async` 内存优化**：
+  - 将 `Q11FacB0D5P2/P3`、`Q11FacB1D5P2/P3` 中 7 个并列 `p0..p6` 收进单个 `private noncomputable def samples{k} := by have p0 := ...` 策略块内强制单线程串行，零新增文件、不触碰禁用选项，消除 6 核并发大整数乘法叠加。
+- **待处理事项**：
+  - 外部 `Conjectures.*` 传递闭包当前为 138（去掉 `AllNonPrime.lean` 两个根模块导入后仍为 45），超 `outside-guard.mjs` 的 `MAX_OUTSIDE = 32`，待实测 `outside-guard.mjs bundle-closure` 并决定收口方案；
+  - 待 `Q11ProbeC/D/E` 出结果后，按需在 `BridgeAndCheck.lean` 落地分段 `consume30` 压缩 `Checks19` 单 `gate` 增量。

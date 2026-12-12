@@ -3,10 +3,10 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedPins
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.SharedScalars
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11Base
 import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacD1
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB0D5_5
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB0D5_67
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5_5
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5_67
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB0D5P5
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB0D5P67
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5P5
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5P67
 
 namespace SmallModAP.Q11Family
 open SmallModAP.Group30 SmallModAP.ScalarLayers30 SmallModAP.ClassProduct30

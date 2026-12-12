@@ -12,7 +12,7 @@ open PrimePowerAP.MeshExt
 The extra rates of `MeshExt` need the same construction with rate and seed
 passed explicitly, so it is replicated here once (generic in `S`).
 
-For the native rates 2^19/2^18/2^17 the tables of Task0ad539d are reused
+For the existing rates 2^19/2^18/2^17 the tables of Task0ad539d are reused
 directly (they cover `n ≤ 9500`, and every `threshold / 10^9 ≤ 9361`). -/
 
 def pinR (S n j : ℕ) : Bool :=

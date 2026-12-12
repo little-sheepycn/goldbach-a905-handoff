@@ -1,4 +1,4 @@
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5_2
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5P2
 
 namespace SmallModAP.Q11FacA0B1D5
 open SmallModAP.Group30 SmallModAP.Cyclo30 SmallModAP.FactorCyclo30

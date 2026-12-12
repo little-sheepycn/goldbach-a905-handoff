@@ -1,6 +1,6 @@
-import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB0D5_2
+import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.Q11FacB1D5P2
 
-namespace SmallModAP.Q11FacA0B0D5
+namespace SmallModAP.Q11FacA0B1D5
 open SmallModAP.Group30 SmallModAP.Cyclo30 SmallModAP.FactorCyclo30
 
 set_option maxRecDepth 65536 in
@@ -50,4 +50,4 @@ noncomputable def layer3 : Layer30 chart 3 :=
       · exact p5.property
       · exact p6.property)
     box3.val box3.property
-end SmallModAP.Q11FacA0B0D5
+end SmallModAP.Q11FacA0B1D5

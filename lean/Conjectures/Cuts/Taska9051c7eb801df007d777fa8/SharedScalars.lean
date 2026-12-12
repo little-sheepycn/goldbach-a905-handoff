@@ -5,7 +5,6 @@ import Conjectures.Cuts.Taska9051c7eb801df007d777fa8.GroupAll
 
 namespace SmallModAP.SharedScalars30
 open Finset Polynomial PrimePowerAP PrimePowerAP.Packing PrimePowerAP.WordOps PrimePowerAP.LaneTools
-set_option maxRecDepth 131072
 open PrimePowerAP.PackedPower PrimePowerAP.ScalarLayers PrimePowerAP.HistTile
 open SmallModAP.PackedPower30 SmallModAP.ScalarLayers30
 
