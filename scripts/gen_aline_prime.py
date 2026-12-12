@@ -521,6 +521,134 @@ def generate_prime_19(q: int):
     print(f"Generated q={q}: Q{q}Blocks.lean, Q{q}FacSmall.lean, Q{q}FacD{max_d}.lean, Checks{q}.lean")
 
 
+R2_TEMPLATE = os.path.join(ROOT, "references", "Task4965_backup", "Q19Blocks.lean")
+R2_TEMPLATE_Q = 19
+
+
+
+def pathlib_write(name: str, text: str, q: int) -> None:
+    with open(os.path.join(TASK_DIR, f"{name}.lean"), "w") as fh:
+        fh.write(text if text.endswith("\n") else text + "\n")
+
+def gen_blocks_from_r2_ref(q: int, size_q: int) -> str:
+    """Copy the Task4965 r=2 band template (k=6, step 64) and retarget it to q."""
+    tq = R2_TEMPLATE_Q
+    src = open(R2_TEMPLATE).read()
+    src = src.replace(f"import Conjectures.Cuts.Task4965c3c4fedf336e1b44af7d.BridgeAndCheck",
+                      f"import {PKG}.AlgebraAll\nimport {PKG}.CompositeBand")
+    src = src.replace(f"namespace SmallModAP.Q{tq}Hist", f"namespace SmallModAP.Q{q}Hist")
+    src = src.replace(f"end SmallModAP.Q{tq}Hist", f"end SmallModAP.Q{q}Hist")
+    for pat in ["DirectMod", "Block30", "e30", "startBinAt30", "permute30",
+                "SingleGap.project", "ncycles", "swProject2", "SmallWindow.cap",
+                "projected2", "Input30"]:
+        src = src.replace(f"{pat} {tq}", f"{pat} {q}")
+        src = src.replace(f"{pat} {tq} ", f"{pat} {q} ")
+    src = src.replace(f"(q := {tq})", f"(q := {q})")
+    base_lines = ["", f"namespace SmallModAP.Q{q}Base", "",
+                  f"noncomputable def base : ScalarLayers30.Input30 {q} := Q{q}Hist.base", ""]
+    for c in range(size_q):
+        base_lines += [
+            "set_option maxRecDepth 65536 in",
+            "set_option maxHeartbeats 0 in",
+            f"noncomputable def c1Word{c} : {{v : ℕ // v = base.data (SmallModAP.width {q}) {c}}} := by",
+            "  refine ⟨?v, ?c⟩",
+            "  case c =>",
+            "    conv => rhs; whnf",
+        ]
+    base_lines += [
+        "",
+        "private noncomputable def c1Val : ℕ → ℕ",
+    ]
+    for c in range(size_q):
+        base_lines.append(f"  | {c} => c1Word{c}.val")
+    base_lines.append("  | _ => 0")
+    base_lines += [
+        "",
+        f"noncomputable def c1 : ClassProduct30.Rows30 {q} 1 :=",
+        f"  ClassProduct30.startRows30 (by decide) base c1Val (by",
+        f"    intro c hc",
+        f"    change c < {size_q} at hc",
+        "    interval_cases c",
+    ]
+    for c in range(size_q):
+        base_lines.append(f"    · exact c1Word{c}.property")
+    base_lines += ["  )", "", f"end SmallModAP.Q{q}Base", ""]
+    return src + "\n".join(base_lines)
+
+def split_ns_body(body, q: int, name2: str, name3: str) -> None:
+    """Split a divisor namespace emitted with sampleProd30 into layer-2 and layer-3 files."""
+    ns = body[0].split()[-1]
+    cut = next(i for i, ln in enumerate(body) if "def p3_0 " in ln)
+    hdr_end = next(i for i, ln in enumerate(body) if ln.startswith("private theorem hq"))
+    header = body[:hdr_end]
+    decls = [ln for ln in body[hdr_end:hdr_end + 5] if "abbrev chart" not in ln]
+    head2 = body[:cut]
+    stripped = []
+    while head2 and head2[-1].lstrip().startswith("set_option"):
+        stripped.insert(0, head2[-1])
+        head2 = head2[:-1]
+    part2 = head2 + [f"end {ns}", ""]
+    part3 = header + decls + stripped + body[cut:]
+    imp2 = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks", ""]
+    imp3 = imp2 + [f"import {PKG}.{name2}", ""]
+    pathlib_write(name2, "\n".join(imp2 + part2), q)
+    pathlib_write(name3, "\n".join(imp3 + part3), q)
+
+
+def generate_prime_tier2(q: int):
+    """Generate a 2^18 / 2^17 tier prime (s1 = 1, s2 may be 2)."""
+    params = json.load(open(os.path.join(ROOT, "data", "params_a905_raw.json")))[str(q)]
+    group = json.load(open(os.path.join(ROOT, "data", "group_cyclo_a905.json")))["groups"][str(q)]
+    chunks = json.load(open(os.path.join(ROOT, "data", "knots_a905.json")))[str(q)]
+    s1, s2, s3 = group[0], group[1], group[2]
+    assert s1 == 1, f"Expected s1=1 for q={q}, got {s1}"
+    divs = divisors(s3)
+
+    if params["refMod"] == 25:
+        blocks_src = gen_blocks_from_r2_ref(q, params["phi"])
+    else:
+        raise ValueError(f"q={q}: refMod {params['refMod']} needs the r=4 band template (not wired yet)")
+    with open(os.path.join(TASK_DIR, f"Q{q}Blocks.lean"), "w") as fh:
+        fh.write(blocks_src)
+
+    b_vals = [False] if s2 == 1 else [False, True]
+    fac_imports = []
+    for b in b_vals:
+        b_bit = 1 if b else 0
+        small = f"Q{q}FacB{b_bit}Small"
+        small_lines = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks", ""]
+        for d in divs[:-1]:
+            small_lines.extend(emit_divisor_ns(q, False, b, d, use_sample_prods=(phi(d) >= 4)))
+        with open(os.path.join(TASK_DIR, f"{small}.lean"), "w") as fh:
+            fh.write("\n".join(small_lines))
+        fac_imports.append(small)
+
+        big_d = divs[-1]
+        body = emit_divisor_ns(q, False, b, big_d, use_sample_prods=True)
+        if any("def p3_0 " in ln for ln in body):
+            n2 = f"Q{q}FacB{b_bit}BigL2"
+            n3 = f"Q{q}FacB{b_bit}BigL3"
+            split_ns_body(body, q, n2, n3)
+            big_lines = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks",
+                         f"import {PKG}.{small}", f"import {PKG}.{n2}", f"import {PKG}.{n3}"]
+            with open(os.path.join(TASK_DIR, f"Q{q}FacB{b_bit}Big.lean"), "w") as fh:
+                fh.write("\n".join(big_lines))
+            fac_imports += [f"Q{q}FacB{b_bit}Big", n2, n3]
+        else:
+            big = f"Q{q}FacB{b_bit}Big"
+            big_lines = [f"import {PKG}.AlgebraAll", f"import {PKG}.Q{q}Blocks",
+                         f"import {PKG}.{small}", ""]
+            big_lines.extend(body)
+            with open(os.path.join(TASK_DIR, f"{big}.lean"), "w") as fh:
+                fh.write("\n".join(big_lines))
+            fac_imports.append(big)
+
+    checks_src = gen_checks(q, params, group, chunks, fac_imports)
+    with open(os.path.join(TASK_DIR, f"Checks{q}.lean"), "w") as fh:
+        fh.write(checks_src)
+    print(f"Generated q={q}: Q{q}Blocks.lean, {', '.join(x + '.lean' for x in fac_imports)}, Checks{q}.lean")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--qs", nargs="+", type=int, default=[13, 17])
@@ -528,6 +656,8 @@ def main():
     for q in args.qs:
         if q in (13, 17):
             generate_prime_19(q)
+        elif q in (19, 23, 29, 31, 37, 41):
+            generate_prime_tier2(q)
         else:
             raise ValueError(f"Tier for q={q} not yet wired in gen_aline_prime.py")
 

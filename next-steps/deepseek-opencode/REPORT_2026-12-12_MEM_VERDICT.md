@@ -162,3 +162,80 @@ def limits(work):
 - `MAX_OUTSIDE = 32` 已用上游 `outside-guard.mjs bundle-closure` 实测：当前闭包
   **REFUSED: more than 32 outside modules**（Gemini 的 138 数字属实，且按传递闭包计数）。
   按你的要求，这条先不处理，等题做完再说。
+
+---
+
+# 2026-12-12 15:30 追加：q=19 打通，r=2 模板必须换
+
+## 关键结论：2^18/2^17 档不能套用 Q11Blocks 模板
+
+`gen_aline_prime.py` 最初直接把 `Q11Blocks.lean`（refMod 9、`B 7`、t 步长 128）改名生成
+`Q19Blocks.lean`，结果 **单条 `b0` 就 >90 s 不结束**（整个文件 13 min 无进展，内存只有 0.8 GB
+——是 kernel 在 `e30 19`/`permute30` 上退化，不是内存问题）。
+
+原因：不同 refMod 的 band 分解不同：
+
+| refMod | rate | `B k` | t 步长 | block 名 | 参考模板 |
+|---|---:|---:|---:|---|---|
+| 9  | `2^19` | `B 7` | 128 | `b{k}7` | `Q11Blocks.lean`（本仓） |
+| 25 | `2^18` | `B 6` | 64  | `hb{k}7` | `references/Task4965_backup/Q19Blocks.lean` |
+| 49 | `2^17` | `B 5` | 32  | `ub{k}7` | `Task1e6f865/Q35Blocks.lean`（但用 `CompositeAP.*` 基础设施，需要移植） |
+
+r=2 模板与我们的 `PrimePowerAP`/`Block30`/`e30`/`permute30` **同名同构**，只需替换
+`q`、`DirectMod`、`e_group2 (q := …) (r := 2)`，再追加本仓的 `Q{q}Base` 段即可。
+
+## 已实现
+
+`gen_aline_prime.py::gen_blocks_from_r2_ref`：从 Task4965 的 `Q19Blocks.lean` 复制 r=2 模板，
+换 q 后追加 `Q{q}Base`（c1Word/c1Val/c1）。q=19 实测：
+
+| 模块 | 峰值 | 墙钟 |
+|---|---:|---:|
+| Q19Blocks | 14.9 GB | 1:15 |
+| Q19FacB0（未拆） | 47.9 GB | 1:16 |
+| Q19FacB1（未拆） | **51.2 GB** | 1:13 |
+| Checks19 | 16.7 GB | 0:53 |
+
+`Checks19 EXIT 0` → **q=19 数学全链路已通**，只是 Fac 超 48 GB。
+
+## Fac 拆分（按层）
+
+把最大因子 `d = 9`（φ=6，每层 11 个 Toom-Cook 样本）拆成 `…BigL2`（layer1+layer2 样本）
+和 `…BigL3`（layer3 样本 + layer4..7），中间用 `…Big.lean` 只做 import 转发。
+小因子（d=1,3）留在 `…Small`。生成器已自动化这套拆分。
+
+## 文件命名冲突（已修）
+
+`gen_aline_prime.py` 生成的 `Checks{q}.lean` 在 q=19 时**覆盖了 q=11 的 `Checks19.lean`**
+（q=11 的检查文件历史上叫 `Checks19`）。已把 q=11 的改名为 `Checks11.lean`（namespace 不变），
+`Checks19.lean` 现在归 q=19。
+
+## 待办
+
+1. r=4（`31,37,41`）需要从 `Task1e6f865/Q35Blocks.lean` 移植 band 模板（`CompositeAP.*`
+   → 本仓 `PrimePowerAP.*`，`Block2`→`Block30`，`e2`→`e30`，`permute2`→`permute30`）。
+2. `q=23`（φ(11)=10，每层 19 样本）、`q=29`（φ(28)=12，每层 23 样本）按每样本 ~2 GB 估算，
+   `BigL2/BigL3` 仍可能 38–46 GB，必要时再把样本对半分。
+3. 文件数：当前 60 个模块，已接近 64；正式收口前必须按设计合并
+   `Q11Fac*`（12→2）、`Bridge*`（4→1）、`SharedPins*`（5→1）等。
+
+
+## 15:55 更新：q=19 拆分后实测（全部 EXIT 0）
+
+| 模块 | 峰值 | 墙钟 |
+|---|---:|---:|
+| Q19FacB0Small | 16.0 GB | 1:16（首轮） |
+| Q19FacB0BigL2 | 20.1 GB | 0:25（首轮） |
+| Q19FacB0BigL3 | 40.3 GB | 0:43 |
+| Q19FacB1Small | 16.1 GB | 0:23 |
+| Q19FacB1BigL2 | 20.2 GB | 0:25 |
+| Q19FacB1BigL3 | 39.1 GB | 0:44 |
+| Checks19 | 16.7 GB | 0:53 |
+
+```lean
+#print axioms SmallModAP.Q19Checks.q19_3361
+-- depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+q=19 已闭环。注意 `BigL3` 已到 40 GB（48 g 余量 ~8 GB），
+`q=23`（每层 19 样本）与 `q=29`（每层 23 样本）预计会超，需要把 L3 的样本再对半分。
